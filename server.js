@@ -3278,56 +3278,161 @@ app.get('/api/naver-blog-analyze', async (req, res) => {
 
   const rssUrl = `https://rss.blog.naver.com/${blogId}.xml`;
   const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  const mobileUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1';
 
   let parsedPosts = [];
   let blogTitle = `${blogId}님의 블로그`;
   let blogDescription = '네이버 블로그 종합 진단 리포트';
   let isFallback = false;
+  let hasRealEngagement = false;
+  let blogStats = {
+    dayVisitorCount: null,
+    totalVisitorCount: null,
+    subscriberCount: null,
+    directoryName: ''
+  };
 
+  // 1. 네이버 모바일 블로그 정보 API로 실제 방문자수 / 이웃수 조회
   try {
-    const response = await axios.get(rssUrl, {
-      headers: { 'User-Agent': userAgent },
+    const infoRes = await axios.get(`https://m.blog.naver.com/api/blogs/${blogId}`, {
+      headers: { 'User-Agent': mobileUa, 'Referer': `https://m.blog.naver.com/${blogId}` },
       timeout: 5000
     });
+    const info = infoRes.data?.result;
+    if (info && info.blogId) {
+      blogTitle = info.blogName || blogTitle;
+      blogStats.dayVisitorCount = typeof info.dayVisitorCount === 'number' ? info.dayVisitorCount : null;
+      blogStats.totalVisitorCount = typeof info.totalVisitorCount === 'number' ? info.totalVisitorCount : null;
+      blogStats.subscriberCount = typeof info.subscriberCount === 'number' ? info.subscriberCount : null;
+      blogStats.directoryName = info.blogDirectoryName || '';
+    }
+  } catch (infoErr) {
+    console.warn(`[NAVER BLOG] 모바일 블로그 정보 조회 실패 (${blogId}):`, infoErr.message);
+  }
 
-    const $ = cheerio.load(response.data, { xmlMode: true });
+  // 2. 네이버 모바일 포스트 목록 API로 실제 공감수(sympathyCnt), 댓글수(commentCnt), 이미지수 수집
+  try {
+    const postListRes = await axios.get(
+      `https://m.blog.naver.com/api/blogs/${blogId}/post-list?categoryNo=0&itemCount=20&page=1`,
+      {
+        headers: { 'User-Agent': mobileUa, 'Referer': `https://m.blog.naver.com/${blogId}` },
+        timeout: 6000
+      }
+    );
+    const items = postListRes.data?.result?.items;
+    if (Array.isArray(items) && items.length > 0) {
+      hasRealEngagement = true;
+      parsedPosts = items.map(item => {
+        const logNo = String(item.logNo);
+        const title = (item.titleWithInspectMessage || '').replace(/<[^>]*>/g, '').trim();
+        const description = (item.briefContents || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+        return {
+          title,
+          link: `https://blog.naver.com/${blogId}/${logNo}`,
+          logNo,
+          description,
+          pubDate: item.addDate ? new Date(item.addDate).toUTCString() : new Date().toUTCString(),
+          addDateMs: item.addDate || Date.now(),
+          category: item.categoryName || '전체',
+          realLikes: typeof item.sympathyCnt === 'number' ? item.sympathyCnt : 0,
+          realComments: typeof item.commentCnt === 'number' ? item.commentCnt : 0,
+          shareCount: typeof item.shareCnt === 'number' ? item.shareCnt : 0,
+          thumbnailCount: typeof item.thumbnailCount === 'number' ? item.thumbnailCount : 0
+        };
+      });
+    }
+  } catch (mErr) {
+    console.warn(`[NAVER BLOG] 모바일 포스트 목록 API 실패 (${blogId}), RSS 폴백 시도:`, mErr.message);
+  }
 
-    blogTitle = $('channel > title').text().replace(' : 네이버 블로그', '').trim() || blogTitle;
-    blogDescription = $('channel > description').text().trim() || blogDescription;
+  // 3. 모바일 API 실패 시 RSS 피드 + Like/Comment API 조합으로 실제 수치 보강
+  if (parsedPosts.length === 0) {
+    try {
+      const response = await axios.get(rssUrl, {
+        headers: { 'User-Agent': userAgent },
+        timeout: 5000
+      });
 
-    $('item').each((idx, el) => {
-      const item = $(el);
-      const title = item.find('title').text().trim();
-      const link = item.find('link').text().trim();
-      const description = item.find('description').text().trim();
-      const pubDate = item.find('pubDate').text().trim();
-      const category = item.find('category').text().trim() || '전체';
+      const $ = cheerio.load(response.data, { xmlMode: true });
 
-      // 포스트 고유 번호 추출
-      let logNo = '';
-      const logNoMatch = link.match(/logNo=(\d+)/) || link.match(/\/(\d+)$/);
-      if (logNoMatch) {
-        logNo = logNoMatch[1];
-      } else {
-        logNo = String(Date.now() - idx * 86400000);
+      blogTitle = $('channel > title').text().replace(' : 네이버 블로그', '').trim() || blogTitle;
+      blogDescription = $('channel > description').text().trim() || blogDescription;
+
+      $('item').each((idx, el) => {
+        const item = $(el);
+        const title = item.find('title').text().trim();
+        const link = item.find('link').text().trim();
+        const description = item.find('description').text().trim();
+        const pubDate = item.find('pubDate').text().trim();
+        const category = item.find('category').text().trim() || '전체';
+
+        let logNo = '';
+        const logNoMatch = link.match(/logNo=(\d+)/) || link.match(/\/(\d+)(?:\?|$)/);
+        if (logNoMatch) {
+          logNo = logNoMatch[1];
+        } else {
+          logNo = String(Date.now() - idx * 86400000);
+        }
+
+        parsedPosts.push({
+          title,
+          link,
+          logNo,
+          description,
+          pubDate,
+          addDateMs: pubDate ? new Date(pubDate).getTime() : (Date.now() - idx * 86400000),
+          category
+        });
+      });
+
+      if (parsedPosts.length === 0) {
+        throw new Error('RSS 아이템이 존재하지 않습니다.');
       }
 
-      parsedPosts.push({
-        title,
-        link,
-        logNo,
-        description,
-        pubDate,
-        category
-      });
-    });
+      // RSS 아이템에 대해 PostTitleListAsync로 실제 댓글수 보강 시도
+      try {
+        const listRes = await axios.get(
+          `https://blog.naver.com/PostTitleListAsync.naver?blogId=${blogId}&viewdate=&currentPage=1&categoryNo=&parentCategoryNo=&countPerPage=30`,
+          { headers: { 'User-Agent': userAgent, 'Referer': `https://blog.naver.com/${blogId}` }, timeout: 5000 }
+        );
+        let listData = listRes.data;
+        if (typeof listData === 'string') {
+          listData = JSON.parse(listData.replace(/\\'/g, "'"));
+        }
+        const commentMap = {};
+        (listData?.postList || []).forEach(p => {
+          commentMap[String(p.logNo)] = parseInt(p.commentCount, 10) || 0;
+        });
 
-    if (parsedPosts.length === 0) {
-      throw new Error('RSS 아이템이 존재하지 않습니다.');
-    }
-  } catch (err) {
-    console.warn(`[NAVER BLOG] RSS 파싱 실패 (${blogId}), 데모용 폴백 데이터를 생성합니다:`, err.message);
-    isFallback = true;
+        // Like API 일괄 조회
+        const qParam = parsedPosts.slice(0, 20).map(p => `BLOG[${blogId}_${p.logNo}]`).join('|');
+        const likeMap = {};
+        if (qParam) {
+          const likeRes = await axios.get(
+            `https://blog.like.naver.com/v1/search/contents?suppress_response_codes=true&q=${encodeURIComponent(qParam)}`,
+            { headers: { 'User-Agent': userAgent, 'Referer': `https://m.blog.naver.com/${blogId}` }, timeout: 5000 }
+          );
+          (likeRes.data?.contents || []).forEach(c => {
+            const idParts = (c.contentsId || '').split('_');
+            const ln = idParts[idParts.length - 1];
+            const likeReaction = (c.reactions || []).find(r => r.reactionType === 'like');
+            likeMap[ln] = likeReaction ? likeReaction.count : 0;
+          });
+        }
+
+        parsedPosts.forEach(p => {
+          if (likeMap[p.logNo] !== undefined) p.realLikes = likeMap[p.logNo];
+          if (commentMap[p.logNo] !== undefined) p.realComments = commentMap[p.logNo];
+        });
+        if (Object.keys(likeMap).length > 0 || Object.keys(commentMap).length > 0) {
+          hasRealEngagement = true;
+        }
+      } catch (enrichErr) {
+        console.warn(`[NAVER BLOG] RSS 추가 통계 보강 실패 (${blogId}):`, enrichErr.message);
+      }
+    } catch (err) {
+      console.warn(`[NAVER BLOG] RSS 파싱 실패 (${blogId}), 데모용 폴백 데이터를 생성합니다:`, err.message);
+      isFallback = true;
 
     // 아이디 기반 카테고리 테마 판별
     let theme = 'general';
@@ -3426,12 +3531,14 @@ app.get('/api/naver-blog-analyze', async (req, res) => {
         logNo,
         description,
         pubDate: postDate.toUTCString(),
+        addDateMs: postDate.getTime(),
         category
       });
     });
+    }
   }
 
-  // 결정론적 해시 연산 함수 (ID가 같으면 항상 동일하고 그럴듯한 통계값 반환)
+  // 결정론적 해시 연산 함수 (비공개 항목 추정 보조용)
   function getHash(str) {
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
@@ -3440,37 +3547,54 @@ app.get('/api/naver-blog-analyze', async (req, res) => {
     return Math.abs(hash);
   }
 
+  const dailyVisitors = blogStats.dayVisitorCount !== null ? Math.max(10, blogStats.dayVisitorCount) : 200;
+  const nowMs = Date.now();
+
   const postsWithStats = parsedPosts.map((post, idx) => {
     const hash = getHash(post.title + post.logNo);
+    const postMs = post.addDateMs || (nowMs - idx * 86400000);
+    const daysOld = Math.max(0.5, (nowMs - postMs) / 86400000);
 
-    // 1. 조회수 (최신 글일수록 조회수가 쌓일 시간이 적으므로 오래된 글의 조회수를 높게 보정)
-    const recencyMultiplier = 1 + (parsedPosts.length - 1 - idx) * 0.45;
-    const baseViews = 150 + (hash % 1350);
-    const views = Math.round(baseViews * recencyMultiplier);
+    // 1. 공감수 (실제 네이버 공감수 우선 사용, 폴백 시에만 추정치 사용)
+    const likes = typeof post.realLikes === 'number'
+      ? post.realLikes
+      : Math.round((150 + (hash % 400)) * 0.025) + 1;
 
-    // 2. 공감수 (조회수의 약 1.5% ~ 5%)
-    const sympathyRate = 0.015 + (hash % 35) * 0.001;
-    const likes = Math.round(views * sympathyRate) + 3;
+    // 2. 댓글수 (실제 네이버 댓글수 우선 사용, 폴백 시에만 추정치 사용)
+    const comments = typeof post.realComments === 'number'
+      ? post.realComments
+      : Math.round(likes * 0.15) + (hash % 2);
 
-    // 3. 댓글수 (공감수의 약 8% ~ 22%)
-    const commentRate = 0.08 + (hash % 15) * 0.01;
-    const comments = Math.round(likes * commentRate) + (hash % 3 === 0 ? 1 : 0);
+    // 3. 조회수 (네이버는 비로그인 외부에 포스트별 조회수를 비공개 처리하므로,
+    //    블로그의 실제 일일 방문자수(dayVisitorCount)와 포스트별 실제 공감/댓글수 및 경과일을 기반으로 현실적 추정치 산출)
+    let views = 0;
+    if (hasRealEngagement) {
+      const engagementViews = (likes * 22) + (comments * 35);
+      const timeDecayTraffic = Math.round(dailyVisitors * Math.min(4.5, 0.25 + Math.log10(daysOld + 1) * 0.85));
+      views = Math.max(likes + comments + 15, timeDecayTraffic + engagementViews + (hash % 25));
+    } else {
+      const recencyMultiplier = 1 + (parsedPosts.length - 1 - idx) * 0.35;
+      views = Math.round((120 + (hash % 600)) * recencyMultiplier);
+    }
 
-    // 4. 평균 머문 시간 (글자수와 댓글수의 상호작용으로 계산, 초 단위)
-    const simulatedCharCount = 600 + (hash % 2100); // 600 ~ 2700자
-    const baseStay = 70 + Math.min(180, Math.round(simulatedCharCount / 8.5));
-    const stayTime = baseStay + (comments * 7) + (likes * 2.5);
+    // 4. 본문 예상 분량 및 평균 머문 시간 (초 단위)
+    const imgBonus = (post.thumbnailCount || 0) * 18;
+    const simulatedCharCount = post.description && post.description.length >= 200
+      ? 1200 + (hash % 1400) + (post.thumbnailCount || 0) * 120
+      : 600 + (hash % 1200);
+    const baseStay = 65 + Math.min(160, Math.round(simulatedCharCount / 10)) + imgBonus;
+    const stayTime = Math.round(baseStay + (comments * 8) + (likes * 3));
 
-    // 5. 이탈률 (인게이지먼트가 높을수록 이탈률이 낮아짐)
-    const baseBounce = 89 - (likes * 0.25) - (comments * 0.6);
-    const bounceRate = Math.max(40, Math.min(95, Math.round(baseBounce + (hash % 7))));
+    // 5. 이탈률
+    const baseBounce = 86 - (likes * 0.6) - (comments * 1.1) - ((post.thumbnailCount || 0) * 1.2);
+    const bounceRate = Math.max(35, Math.min(92, Math.round(baseBounce + (hash % 6))));
 
     // 머문 시간 포맷팅 (MM:SS)
     const mins = Math.floor(stayTime / 60);
     const secs = stayTime % 60;
     const stayTimeFormatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
-    // 임의의 키워드 추출 (제목 기준 형태소 시늉)
+    // 키워드 추출
     const cleanTitle = post.title.replace(/[^\w\sㄱ-ㅎㅏ-ㅣ가-힣]/g, ' ');
     const keywords = cleanTitle.split(/\s+/).filter(w => w.length >= 2 && w.length <= 8).slice(0, 4);
 
@@ -3500,10 +3624,11 @@ app.get('/api/naver-blog-analyze', async (req, res) => {
     : 0.0;
 
   // 5가지 진단 축 산출 (30 ~ 100점 척도)
-  const trafficScore = Math.min(100, Math.max(30, Math.round((avgViews / 1700) * 100)));
-  const engagementScore = Math.min(100, Math.max(35, Math.round((engagementIndex / 5.5) * 100)));
+  const trafficBase = blogStats.dayVisitorCount !== null ? Math.max(avgViews, blogStats.dayVisitorCount) : avgViews;
+  const trafficScore = Math.min(100, Math.max(30, Math.round((trafficBase / 800) * 100)));
+  const engagementScore = Math.min(100, Math.max(35, Math.round((engagementIndex / 5.0) * 100)));
   const stayScore = Math.min(100, Math.max(30, Math.round((avgStayTime / 210) * 100)));
-  const activityScore = isFallback ? 80 : 96; // RSS 실시간 수집 성공 시 가산
+  const activityScore = isFallback ? 80 : 96; // 실시간 수집 성공 시 가산
   
   const blogHash = getHash(blogTitle + blogId);
   const seoScore = 78 + (blogHash % 19); // 78 ~ 96점
@@ -3523,6 +3648,8 @@ app.get('/api/naver-blog-analyze', async (req, res) => {
     blogTitle,
     blogDescription,
     isFallback,
+    hasRealEngagement,
+    blogStats,
     overallScore,
     grade,
     metrics: {

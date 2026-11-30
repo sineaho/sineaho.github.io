@@ -151,7 +151,19 @@ function initFormHandler() {
 // 4. Populate Metadata & KPIs
 function populateHeaderMetadata() {
   document.getElementById('result-blog-title').textContent = blogData.blogTitle;
-  document.getElementById('result-blog-desc').textContent = blogData.blogDescription || '네이버 블로그 포스팅 품질 진단 리포트';
+  
+  let descText = blogData.blogDescription || '네이버 블로그 포스팅 품질 진단 리포트';
+  if (blogData.blogStats && blogData.blogStats.dayVisitorCount !== null) {
+    const { dayVisitorCount, totalVisitorCount, subscriberCount } = blogData.blogStats;
+    const statsParts = [];
+    if (dayVisitorCount !== null) statsParts.push(`오늘 방문 ${dayVisitorCount.toLocaleString()}명`);
+    if (totalVisitorCount !== null) statsParts.push(`누적 ${totalVisitorCount.toLocaleString()}명`);
+    if (subscriberCount !== null) statsParts.push(`이웃 ${subscriberCount.toLocaleString()}명`);
+    if (statsParts.length > 0) {
+      descText = `${statsParts.join(' · ')} | ${descText}`;
+    }
+  }
+  document.getElementById('result-blog-desc').textContent = descText;
   document.getElementById('badge-blog-id').textContent = `ID: ${blogData.blogId}`;
   
   const modeBadge = document.getElementById('badge-blog-mode');
@@ -160,6 +172,11 @@ function populateHeaderMetadata() {
     modeBadge.style.color = '#fb7185';
     modeBadge.style.borderColor = 'rgba(244, 63, 94, 0.2)';
     modeBadge.style.background = 'rgba(244, 63, 94, 0.08)';
+  } else if (blogData.hasRealEngagement) {
+    modeBadge.innerHTML = `<i class="fa-solid fa-circle-check"></i> 실시간 실제 공감·댓글 동기화`;
+    modeBadge.style.color = '#10b981';
+    modeBadge.style.borderColor = 'rgba(16, 185, 129, 0.2)';
+    modeBadge.style.background = 'rgba(16, 185, 129, 0.08)';
   } else {
     modeBadge.innerHTML = `<i class="fa-solid fa-circle-check"></i> 실시간 RSS 동기화`;
     modeBadge.style.color = '#10b981';
