@@ -62,6 +62,22 @@
         <button class="suggest-link" data-code="TSLA">테슬라 (US)</button>
         <button class="suggest-link" data-code="7203">도요타 (JP)</button>
       </div>
+
+      <!-- My Custom Tickers -->
+      <div class="custom-tickers-section">
+        <div class="custom-tickers-header">
+          <span class="suggest-label"><i class="fa-solid fa-star" style="color: #fbbf24;"></i> 나의 관심 티커:</span>
+          <div class="custom-ticker-add-form">
+            <input type="text" id="custom-ticker-input" placeholder="티커/종목 추가 (예: MSFT, PLTR, 000660)" maxlength="20">
+            <button type="button" id="btn-add-custom-ticker" class="btn-add-ticker">
+              <i class="fa-solid fa-plus"></i> 추가
+            </button>
+          </div>
+        </div>
+        <div id="custom-tickers-list" class="custom-tickers-list">
+          <!-- Populated dynamically from localStorage -->
+        </div>
+      </div>
     </section>
 
     <!-- Loading State -->

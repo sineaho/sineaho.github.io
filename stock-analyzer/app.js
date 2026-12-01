@@ -12,9 +12,12 @@ const LOADING_MESSAGES = [
 let loadingInterval = null;
 let myRadarChart = null;
 
+const CUSTOM_TICKERS_STORAGE_KEY = 'cineaho_custom_stock_tickers';
+
 // 초기화
 document.addEventListener('DOMContentLoaded', () => {
   setupEventListeners();
+  renderCustomTickers();
 });
 
 // 이벤트 리스너 등록
@@ -40,6 +43,113 @@ function setupEventListeners() {
       stockSearchInput.value = code;
       performAnalysis(code);
     });
+  });
+
+  // 나의 관심 티커 추가 바인딩
+  const customInput = document.getElementById('custom-ticker-input');
+  const btnAddCustom = document.getElementById('btn-add-custom-ticker');
+
+  if (btnAddCustom && customInput) {
+    btnAddCustom.addEventListener('click', () => {
+      addCustomTicker(customInput.value);
+      customInput.value = '';
+    });
+
+    customInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCustomTicker(customInput.value);
+        customInput.value = '';
+      }
+    });
+  }
+}
+
+// 나의 관심 티커 불러오기 / 저장
+function getCustomTickers() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_TICKERS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveCustomTickers(list) {
+  try {
+    localStorage.setItem(CUSTOM_TICKERS_STORAGE_KEY, JSON.stringify(list));
+  } catch (e) {
+    console.warn('localStorage save failed:', e);
+  }
+}
+
+function addCustomTicker(rawInput) {
+  const trimmed = (rawInput || '').trim();
+  if (!trimmed) {
+    alert('추가할 티커 또는 종목명/코드를 입력해 주세요.');
+    return;
+  }
+
+  const normalizedKey = trimmed.replace(/\s+/g, '');
+  const resolvedCode = (CLIENT_ALIASES[normalizedKey] || trimmed).toUpperCase();
+  const displayLabel = CLIENT_ALIASES[normalizedKey] ? `${trimmed} (${resolvedCode})` : resolvedCode;
+
+  const list = getCustomTickers();
+  if (list.some(item => item.code === resolvedCode)) {
+    alert(`이미 등록된 티커입니다: ${resolvedCode}`);
+    return;
+  }
+
+  list.push({ code: resolvedCode, label: displayLabel });
+  saveCustomTickers(list);
+  renderCustomTickers();
+}
+
+function removeCustomTicker(code) {
+  const list = getCustomTickers().filter(item => item.code !== code);
+  saveCustomTickers(list);
+  renderCustomTickers();
+}
+
+function renderCustomTickers() {
+  const container = document.getElementById('custom-tickers-list');
+  if (!container) return;
+
+  const list = getCustomTickers();
+  if (list.length === 0) {
+    container.innerHTML = '<span class="custom-ticker-empty">자주 조회하는 티커(예: MSFT, PLTR, 000660, 6758)를 추가해 1클릭으로 진단해 보세요.</span>';
+    return;
+  }
+
+  container.innerHTML = '';
+  list.forEach(item => {
+    const pill = document.createElement('div');
+    pill.className = 'custom-ticker-pill';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'custom-ticker-btn';
+    btn.textContent = item.label || item.code;
+    btn.addEventListener('click', () => {
+      const stockSearchInput = document.getElementById('stock-search-input');
+      if (stockSearchInput) stockSearchInput.value = item.code;
+      performAnalysis(item.code);
+    });
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'custom-ticker-remove';
+    removeBtn.title = '삭제';
+    removeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      removeCustomTicker(item.code);
+    });
+
+    pill.appendChild(btn);
+    pill.appendChild(removeBtn);
+    container.appendChild(pill);
   });
 }
 
