@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <linearGradient id="cafeBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+    <linearGradient id="tableWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="210" fill="url(#cafeBg)"/>
+  <rect y="210" width="500" height="290" fill="url(#tableWood)"/>
+  <line x1="0" y1="210" x2="500" y2="210" stroke="#451a03" stroke-width="5"/>
+  <!-- Cafe Window / Menu Board -->
+  <rect x="40" y="30" width="180" height="140" rx="6" fill="#1e293b" stroke="#b45309" stroke-width="6"/>
+  <text x="130" y="68" fill="#fde047" font-size="18" font-weight="bold" text-anchor="middle" font-family="sans-serif">CAFE MENU</text>
+  <line x1="65" y1="88" x2="195" y2="88" stroke="#64748b" stroke-width="2"/>
+  <line x1="65" y1="115" x2="175" y2="115" stroke="#64748b" stroke-width="2"/>
+  <line x1="65" y1="142" x2="185" y2="142" stroke="#64748b" stroke-width="2"/>
+  <!-- Hanging Lamps -->
+  <line x1="360" y1="0" x2="360" y2="60" stroke="#0f172a" stroke-width="3"/>
+  <path d="M325 90 L395 90 L375 60 L345 60 Z" fill="#f59e0b"/>
+  <circle cx="360" cy="95" r="10" fill="#fef08a"/>
+  <!-- Notebook & Pen -->
+  <rect x="55" y="275" width="140" height="175" rx="6" fill="#f8fafc" transform="rotate(-6 125 362)"/>
+  <g stroke="#cbd5e1" stroke-width="2" transform="rotate(-6 125 362)">
+    <line x1="75" y1="305" x2="175" y2="305"/>
+    <line x1="75" y1="330" x2="175" y2="330"/>
+    <line x1="75" y1="355" x2="175" y2="355"/>
+    <line x1="75" y1="380" x2="175" y2="380"/>
+    <line x1="75" y1="405" x2="175" y2="405"/>
+  </g>
+  <!-- Coffee Cup -->
+  <ellipse cx="290" cy="310" rx="58" ry="26" fill="#e2e8f0"/>
+  <ellipse cx="290" cy="295" rx="44" ry="20" fill="#ffffff"/>
+  <ellipse cx="290" cy="295" rx="36" ry="15" fill="#78350f"/>
+  <path d="M275 292 Q290 282 305 292" fill="none" stroke="#fef3c7" stroke-width="3"/>
+  <!-- Croissant Plate -->
+  <ellipse cx="385" cy="405" rx="68" ry="34" fill="#f1f5f9"/>
+  <ellipse cx="385" cy="400" rx="36" ry="18" fill="#f59e0b"/>
+  <ellipse cx="365" cy="405" rx="16" ry="12" fill="#d97706"/>
+  <ellipse cx="405" cy="405" rx="16" ry="12" fill="#d97706"/>
+</svg>

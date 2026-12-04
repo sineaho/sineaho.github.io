@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <linearGradient id="forestSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+    <linearGradient id="meadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ade80"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="240" fill="url(#forestSky)"/>
+  <circle cx="420" cy="70" r="35" fill="#fde047"/>
+  <!-- Clouds -->
+  <g fill="#ffffff" opacity="0.85">
+    <ellipse cx="110" cy="70" rx="40" ry="18"/>
+    <ellipse cx="135" cy="65" rx="28" ry="16"/>
+    <ellipse cx="270" cy="95" rx="35" ry="15"/>
+  </g>
+  <!-- Distant Hills -->
+  <path d="M0 240 Q130 160 270 220 T500 200 L500 260 L0 260 Z" fill="#22c55e"/>
+  <rect y="230" width="500" height="270" fill="url(#meadow)"/>
+  <!-- Trees -->
+  <g>
+    <rect x="55" y="180" width="22" height="110" fill="#78350f"/>
+    <circle cx="66" cy="155" r="50" fill="#166534"/>
+    <circle cx="40" cy="175" r="35" fill="#15803d"/>
+    <circle cx="92" cy="175" r="35" fill="#16a34a"/>
+  </g>
+  <g>
+    <rect x="415" y="190" width="24" height="120" fill="#78350f"/>
+    <circle cx="427" cy="160" r="55" fill="#14532d"/>
+    <circle cx="395" cy="185" r="38" fill="#166534"/>
+    <circle cx="455" cy="185" r="35" fill="#15803d"/>
+  </g>
+  <!-- Picnic Blanket -->
+  <polygon points="130,340 370,340 420,450 80,450" fill="#ef4444"/>
+  <g fill="#ffffff" opacity="0.45">
+    <polygon points="155,340 195,340 175,450 125,450"/>
+    <polygon points="235,340 275,340 275,450 235,450"/>
+    <polygon points="315,340 355,340 385,450 335,450"/>
+  </g>
+  <!-- Picnic Basket & Food -->
+  <rect x="200" y="345" width="75" height="50" rx="8" fill="#b45309"/>
+  <path d="M210 345 Q237 305 265 345" fill="none" stroke="#78350f" stroke-width="5"/>
+  <circle cx="315" cy="395" r="22" fill="#f8fafc"/>
+  <circle cx="315" cy="395" r="14" fill="#fb923c"/>
+  <rect x="145" y="390" width="32" height="32" rx="4" fill="#fde047"/>
+  <!-- Flowers -->
+  <g>
+    <circle cx="60" cy="360" r="8" fill="#f472b6"/><circle cx="60" cy="360" r="3" fill="#fef08a"/>
+    <circle cx="440" cy="370" r="9" fill="#c084fc"/><circle cx="440" cy="370" r="3.5" fill="#fef08a"/>
+    <circle cx="95" cy="470" r="8" fill="#fb7185"/><circle cx="95" cy="470" r="3" fill="#fef08a"/>
+    <circle cx="390" cy="475" r="8" fill="#60a5fa"/><circle cx="390" cy="475" r="3" fill="#fef08a"/>
+  </g>
+</svg>

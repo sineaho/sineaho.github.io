@@ -69,6 +69,60 @@
       </div>
     </section>
 
+    <!-- Picture Source & Settings Panel -->
+    <section class="source-settings-panel glass-panel">
+      <div class="source-settings-top">
+        <div class="source-mode-tabs">
+          <button type="button" class="source-tab-btn active" data-mode="folder">
+            <i class="fa-solid fa-folder-open"></i> <span>기본 그림 폴더 (images/)</span>
+          </button>
+          <button type="button" class="source-tab-btn" data-mode="upload">
+            <i class="fa-solid fa-cloud-arrow-up"></i> <span>내 사진/그림 올리기</span>
+          </button>
+          <button type="button" class="source-tab-btn" data-mode="classic">
+            <i class="fa-solid fa-gamepad"></i> <span>클래식 50 스테이지</span>
+          </button>
+        </div>
+
+        <div class="difficulty-selector">
+          <span class="diff-label"><i class="fa-solid fa-sliders"></i> 위장 난이도:</span>
+          <button type="button" class="diff-btn" data-diff="easy">쉬움</button>
+          <button type="button" class="diff-btn active" data-diff="normal">보통</button>
+          <button type="button" class="diff-btn" data-diff="hard">어려움</button>
+        </div>
+      </div>
+
+      <!-- Mode 1: Preset Folder Gallery -->
+      <div class="source-tab-content active" id="mode-content-folder">
+        <div class="preset-gallery-grid" id="preset-gallery-grid">
+          <!-- Preset images injected dynamically from ./images/ -->
+        </div>
+      </div>
+
+      <!-- Mode 2: User Photo Upload -->
+      <div class="source-tab-content" id="mode-content-upload">
+        <div class="upload-dropzone" id="upload-dropzone">
+          <input type="file" id="custom-image-input" accept="image/*" hidden>
+          <i class="fa-solid fa-image upload-icon"></i>
+          <div class="upload-texts">
+            <strong>내 사진이나 그림 파일을 여기에 끌어다 놓거나 클릭해서 업로드하세요</strong>
+            <span>JPG, PNG, WEBP, SVG 지원 · 업로드 즉시 사진 색상에 맞춰 5개의 숨은 그림이 자동 배치됩니다.</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-upload-trigger" id="btn-upload-trigger">
+            <i class="fa-solid fa-folder-plus"></i> 사진 선택하기
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode 3: Classic 50 Stages Info -->
+      <div class="source-tab-content" id="mode-content-classic">
+        <p class="classic-mode-hint">
+          <i class="fa-solid fa-wand-magic-sparkles text-purple"></i>
+          오른쪽 <strong>스테이지 선택</strong> 패널에서 1~50단계 테마 스테이지를 선택하여 플레이할 수 있습니다.
+        </p>
+      </div>
+    </section>
+
     <!-- Game Dashboard Grid -->
     <section class="game-dashboard-grid">
       
@@ -129,6 +183,9 @@
             <div class="footer-center">
               <button class="btn btn-secondary btn-hint" id="btn-use-hint">
                 <i class="fa-solid fa-lightbulb text-yellow"></i> <span>힌트 쓰기 (남은 개수: <strong id="hint-count-display">3</strong>)</span>
+              </button>
+              <button class="btn btn-secondary btn-reshuffle" id="btn-reshuffle-custom" style="display: none;">
+                <i class="fa-solid fa-shuffle text-cyan"></i> <span>숨은그림 다시 숨기기</span>
               </button>
             </div>
             <div class="footer-right">

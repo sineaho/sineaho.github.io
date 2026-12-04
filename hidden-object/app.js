@@ -127,8 +127,24 @@ const SoundEngine = {
   }
 };
 
+const PRESET_FOLDER_IMAGES = [
+  { id: 'cozy_room', title: '아늑한 거실과 책장', path: './images/cozy_room.svg' },
+  { id: 'forest_picnic', title: '숲속 피크닉 정원', path: './images/forest_picnic.svg' },
+  { id: 'space_station', title: '우주 정거장과 행성', path: './images/space_station.svg' },
+  { id: 'cafe_table', title: '감성 카페 테이블', path: './images/cafe_table.svg' },
+  { id: 'ocean_reef', title: '신비한 산호초 바다', path: './images/ocean_reef.svg' },
+  { id: 'night_city', title: '네온 야경 도시', path: './images/night_city.svg' }
+];
+
 const HiddenGame = {
   state: {
+    gameMode: 'folder', // 'folder' | 'upload' | 'classic'
+    difficulty: 'normal', // 'easy' | 'normal' | 'hard'
+    currentPresetIndex: 0,
+    customImageSrc: null,
+    customImageTitle: '내 사진',
+    loadedImageObj: null,
+
     currentStageIndex: 0,
     lives: 3,
     hints: 3,
@@ -204,11 +220,12 @@ const HiddenGame = {
 
     this.initTheme();
     this.bindEvents();
+    this.initSourceSettings();
     this.renderStageButtons();
     this.updateGlobalProgress();
     
-    // Load initial stage
-    this.loadStage(this.state.currentStageIndex);
+    // Load initial preset folder picture
+    this.loadPresetImage(0);
   },
 
   initTheme() {
@@ -255,17 +272,43 @@ const HiddenGame = {
     // Reset current stage
     this.btnResetStageEl.addEventListener('click', () => {
       SoundEngine.play('click');
-      this.loadStage(this.state.currentStageIndex);
+      if (this.state.gameMode === 'classic') {
+        this.loadStage(this.state.currentStageIndex);
+      } else if (this.state.loadedImageObj) {
+        this.startCustomImageGame(this.state.loadedImageObj, this.state.customImageTitle, false);
+      }
     });
+
+    // Reshuffle custom / preset picture hidden items
+    const btnReshuffle = document.getElementById('btn-reshuffle-custom');
+    if (btnReshuffle) {
+      btnReshuffle.addEventListener('click', () => {
+        SoundEngine.play('click');
+        if (this.state.loadedImageObj) {
+          this.startCustomImageGame(this.state.loadedImageObj, this.state.customImageTitle, true);
+        }
+      });
+    }
 
     // Next button in modal
     this.btnNextActionEl.addEventListener('click', () => {
       this.resultModalEl.classList.remove('active');
       if (this.state.lives <= 0 || this.state.timer <= 0) {
         // Retry
-        this.loadStage(this.state.currentStageIndex);
+        if (this.state.gameMode === 'classic') {
+          this.loadStage(this.state.currentStageIndex);
+        } else if (this.state.loadedImageObj) {
+          this.startCustomImageGame(this.state.loadedImageObj, this.state.customImageTitle, false);
+        }
+      } else if (this.state.gameMode === 'folder') {
+        const nextPreset = (this.state.currentPresetIndex + 1) % PRESET_FOLDER_IMAGES.length;
+        this.loadPresetImage(nextPreset);
+      } else if (this.state.gameMode === 'upload') {
+        if (this.state.loadedImageObj) {
+          this.startCustomImageGame(this.state.loadedImageObj, this.state.customImageTitle, true);
+        }
       } else {
-        // Go to next stage
+        // Go to next classic stage
         const nextIdx = this.state.currentStageIndex + 1;
         if (nextIdx < 50) {
           this.loadStage(nextIdx);
@@ -274,6 +317,311 @@ const HiddenGame = {
           this.loadStage(0);
         }
       }
+    });
+  },
+
+  initSourceSettings() {
+    // 1. Render preset folder gallery
+    const galleryGrid = document.getElementById('preset-gallery-grid');
+    if (galleryGrid) {
+      galleryGrid.innerHTML = '';
+      PRESET_FOLDER_IMAGES.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'preset-card' + (idx === 0 ? ' active' : '');
+        card.dataset.index = String(idx);
+        card.innerHTML = `
+          <img src="${item.path}" alt="${item.title}" loading="lazy">
+          <div class="preset-card-title">${item.title}</div>
+        `;
+        card.addEventListener('click', () => {
+          SoundEngine.play('click');
+          this.loadPresetImage(idx);
+        });
+        galleryGrid.appendChild(card);
+      });
+    }
+
+    // 2. Mode tabs
+    const tabBtns = document.querySelectorAll('.source-tab-btn');
+    const tabContents = document.querySelectorAll('.source-tab-content');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        SoundEngine.play('click');
+        const mode = btn.dataset.mode;
+        tabBtns.forEach(b => b.classList.remove('active'));
+        tabContents.forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        const targetContent = document.getElementById(`mode-content-${mode}`);
+        if (targetContent) targetContent.classList.add('active');
+
+        if (mode === 'classic') {
+          this.state.gameMode = 'classic';
+          this.loadStage(this.state.currentStageIndex);
+        } else if (mode === 'folder') {
+          this.loadPresetImage(this.state.currentPresetIndex);
+        } else if (mode === 'upload') {
+          this.state.gameMode = 'upload';
+          if (this.state.customImageSrc && this.state.loadedImageObj) {
+            this.startCustomImageGame(this.state.loadedImageObj, this.state.customImageTitle, true);
+          }
+        }
+      });
+    });
+
+    // 3. Difficulty buttons
+    const diffBtns = document.querySelectorAll('.diff-btn');
+    diffBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        SoundEngine.play('click');
+        diffBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.state.difficulty = btn.dataset.diff || 'normal';
+        if (this.state.gameMode !== 'classic' && this.state.loadedImageObj) {
+          this.startCustomImageGame(this.state.loadedImageObj, this.state.customImageTitle, true);
+        }
+      });
+    });
+
+    // 4. File Upload & Drag-and-Drop
+    const dropzone = document.getElementById('upload-dropzone');
+    const fileInput = document.getElementById('custom-image-input');
+    const uploadTrigger = document.getElementById('btn-upload-trigger');
+
+    if (uploadTrigger && fileInput) {
+      uploadTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+    }
+
+    if (dropzone && fileInput) {
+      dropzone.addEventListener('click', () => fileInput.click());
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('dragover');
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) this.handleUploadedFile(file);
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) this.handleUploadedFile(file);
+      });
+    }
+  },
+
+  handleUploadedFile(file) {
+    if (!file.type.startsWith('image/')) {
+      alert('이미지 파일(JPG, PNG, WEBP, SVG 등)만 업로드할 수 있습니다.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target.result;
+      const cleanName = file.name.replace(/\.[^/.]+$/, '');
+      this.state.gameMode = 'upload';
+      this.state.customImageSrc = dataUrl;
+      this.state.customImageTitle = cleanName || '내 사진';
+
+      const img = new Image();
+      img.onload = () => {
+        this.state.loadedImageObj = img;
+        this.startCustomImageGame(img, this.state.customImageTitle, true);
+      };
+      img.onerror = () => {
+        alert('이미지를 불러오는 데 실패했습니다. 다른 이미지 파일을 선택해 주세요.');
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  },
+
+  loadPresetImage(presetIndex) {
+    const preset = PRESET_FOLDER_IMAGES[presetIndex] || PRESET_FOLDER_IMAGES[0];
+    this.state.gameMode = 'folder';
+    this.state.currentPresetIndex = presetIndex;
+    this.state.customImageSrc = preset.path;
+    this.state.customImageTitle = preset.title;
+
+    // Highlight active preset card
+    document.querySelectorAll('.preset-card').forEach((card, idx) => {
+      card.classList.toggle('active', idx === presetIndex);
+    });
+
+    const img = new Image();
+    img.onload = () => {
+      this.state.loadedImageObj = img;
+      this.startCustomImageGame(img, preset.title, true);
+    };
+    img.onerror = () => {
+      this.log(`[ERROR] 기본 그림(${preset.path})을 불러오지 못해 클래식 모드로 전환합니다.`, 'error');
+      this.loadStage(0);
+    };
+    img.src = preset.path;
+  },
+
+  startCustomImageGame(img, title, generateNewTargets = true) {
+    this.stopTimer();
+
+    this.state.lives = 3;
+    this.state.hints = 3;
+    this.state.timer = 120;
+    this.state.foundIds = [];
+    this.overlaysEl.innerHTML = '';
+
+    // Show reshuffle button in custom/folder mode
+    const btnReshuffle = document.getElementById('btn-reshuffle-custom');
+    if (btnReshuffle) btnReshuffle.style.display = 'inline-flex';
+
+    // Draw background image (aspect-fill / cover onto 500x500)
+    this.drawImageCover(this.ctx, img, 500, 500);
+
+    // Generate 5 camouflaged targets sampled from image pixel colors
+    if (generateNewTargets || !this.state.activeStage || !this.state.activeStage.isCustom) {
+      const targets = this.generateTargetsOnCanvas(this.ctx);
+      this.state.activeStage = {
+        id: Date.now(),
+        isCustom: true,
+        themeName: title,
+        targets
+      };
+    }
+
+    // Draw the 5 targets onto the image with pixel-matched camouflage
+    this.drawCustomTargetsOnCanvas(this.ctx, this.state.activeStage.targets);
+
+    // Render silhouette shelf
+    this.renderTargetsShelf();
+
+    // Update HUD
+    if (this.state.gameMode === 'folder') {
+      this.stageNumDisplayEl.textContent = `폴더 ${this.state.currentPresetIndex + 1}/${PRESET_FOLDER_IMAGES.length}`;
+    } else {
+      this.stageNumDisplayEl.textContent = `내 사진`;
+    }
+    this.themeNameDisplayEl.textContent = title;
+    this.foundObjectsDisplayEl.textContent = `0 / 5`;
+    this.timerDisplayEl.textContent = String(this.state.timer);
+    this.hintCountDisplayEl.textContent = String(this.state.hints);
+
+    this.btnUseHintEl.disabled = false;
+    this.updateHeartsUI();
+
+    const modeLabel = this.state.gameMode === 'folder' ? '기본 그림 폴더' : '사용자 업로드 사진';
+    this.log(`[SYSTEM] [${modeLabel}] "${title}"에 5개의 숨은그림이 위장 배치되었습니다!`, 'info');
+
+    this.state.raceState = 'running';
+    this.startTimer();
+  },
+
+  drawImageCover(ctx, img, w, h) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, w, h);
+
+    const imgRatio = img.width / img.height;
+    const canvasRatio = w / h;
+    let drawW, drawH, offsetX, offsetY;
+
+    if (imgRatio > canvasRatio) {
+      drawH = h;
+      drawW = h * imgRatio;
+      offsetX = -(drawW - w) / 2;
+      offsetY = 0;
+    } else {
+      drawW = w;
+      drawH = w / imgRatio;
+      offsetX = 0;
+      offsetY = -(drawH - h) / 2;
+    }
+    ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+  },
+
+  generateTargetsOnCanvas(ctx) {
+    const allTypes = Object.keys(ShapeNames);
+    // Shuffle types and pick 5 distinct shapes
+    const shuffled = [...allTypes].sort(() => Math.random() - 0.5);
+    const chosenTypes = shuffled.slice(0, 5);
+
+    const diffConfig = {
+      easy: { r: 21, shift: 58, alpha: 0.92 },
+      normal: { r: 17, shift: 36, alpha: 0.78 },
+      hard: { r: 14, shift: 22, alpha: 0.62 }
+    };
+    const cfg = diffConfig[this.state.difficulty] || diffConfig.normal;
+
+    const placed = [];
+    for (let i = 0; i < 5; i++) {
+      let x = 250, y = 250;
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const candX = 55 + Math.random() * 390;
+        const candY = 55 + Math.random() * 390;
+        const tooClose = placed.some(p => Math.hypot(p.x - candX, p.y - candY) < 85);
+        if (!tooClose) {
+          x = Math.round(candX);
+          y = Math.round(candY);
+          break;
+        }
+      }
+
+      // Sample local pixel color from the photo/image around (x, y)
+      let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      try {
+        const patch = ctx.getImageData(Math.max(0, x - 8), Math.max(0, y - 8), 16, 16).data;
+        for (let k = 0; k < patch.length; k += 4) {
+          rSum += patch[k];
+          gSum += patch[k + 1];
+          bSum += patch[k + 2];
+          count++;
+        }
+      } catch (e) {
+        count = 0;
+      }
+
+      let baseR = count > 0 ? Math.round(rSum / count) : 140;
+      let baseG = count > 0 ? Math.round(gSum / count) : 140;
+      let baseB = count > 0 ? Math.round(bSum / count) : 140;
+
+      // Shift luminance slightly so it blends into the photo yet remains distinguishable
+      const luminance = 0.299 * baseR + 0.587 * baseG + 0.114 * baseB;
+      const dir = luminance > 128 ? -1 : 1;
+      const camR = Math.max(0, Math.min(255, baseR + dir * cfg.shift));
+      const camG = Math.max(0, Math.min(255, baseG + dir * cfg.shift));
+      const camB = Math.max(0, Math.min(255, baseB + dir * cfg.shift));
+
+      const type = chosenTypes[i];
+      placed.push({
+        id: i,
+        type,
+        label: ShapeNames[type],
+        x,
+        y,
+        r: cfg.r,
+        rotation: (Math.random() - 0.5) * 1.4,
+        color: `rgb(${camR}, ${camG}, ${camB})`,
+        alpha: cfg.alpha
+      });
+    }
+    return placed;
+  },
+
+  drawCustomTargetsOnCanvas(ctx, targets) {
+    targets.forEach(target => {
+      ctx.save();
+      ctx.globalAlpha = target.alpha || 0.78;
+      drawHiddenItem(ctx, target.type, target.x, target.y, target.r, target.rotation, target.color, false);
+      ctx.restore();
     });
   },
 
@@ -312,6 +660,10 @@ const HiddenGame = {
 
   loadStage(index) {
     this.stopTimer();
+    this.state.gameMode = 'classic';
+
+    const btnReshuffle = document.getElementById('btn-reshuffle-custom');
+    if (btnReshuffle) btnReshuffle.style.display = 'none';
 
     this.state.currentStageIndex = index;
     this.state.lives = 3;
@@ -566,8 +918,8 @@ const HiddenGame = {
     this.state.raceState = 'finished';
     SoundEngine.play('win-fanfare');
 
-    // Add to completed stages
-    if (!this.state.completedStages.includes(this.state.currentStageIndex)) {
+    // Add to completed stages only in classic 50-stage mode
+    if (this.state.gameMode === 'classic' && !this.state.completedStages.includes(this.state.currentStageIndex)) {
       this.state.completedStages.push(this.state.currentStageIndex);
       localStorage.setItem('cineaho_hidden_completed', JSON.stringify(this.state.completedStages));
       this.renderStageButtons();
@@ -575,13 +927,20 @@ const HiddenGame = {
     }
 
     // Victory modal
-    this.resultModalTitleEl.textContent = 'STAGE CLEAR!';
+    this.resultModalTitleEl.textContent = this.state.gameMode === 'classic' ? 'STAGE CLEAR!' : 'PHOTO CLEAR!';
     document.getElementById('modal-status-ribbon').className = 'modal-ribbon';
     document.getElementById('modal-status-ribbon').innerHTML = '<i class="fa-solid fa-award"></i>';
     document.getElementById('result-badge-emoji').textContent = '🎉';
     this.resultDescMainEl.innerHTML = `축하합니다! 5개의 숨은그림을 완벽히 다 찾았습니다!`;
     this.resultDescSubEl.textContent = `소요 시간: ${(120 - this.state.timer)}초 (남은 생명: ${'💖'.repeat(this.state.lives)})`;
-    this.btnNextActionEl.querySelector('span').textContent = '다음 스테이지 진행';
+    
+    if (this.state.gameMode === 'folder') {
+      this.btnNextActionEl.querySelector('span').textContent = '다음 그림 도전';
+    } else if (this.state.gameMode === 'upload') {
+      this.btnNextActionEl.querySelector('span').textContent = '같은 사진 다시 숨기기';
+    } else {
+      this.btnNextActionEl.querySelector('span').textContent = '다음 스테이지 진행';
+    }
 
     this.spawnConfetti();
 
