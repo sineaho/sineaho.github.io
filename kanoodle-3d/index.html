@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>카누들 3D - 3D 입체 두뇌 퍼즐</title>
+  <meta name="description" content="12가지 알록달록한 구슬 조각을 11x5 3D 트레이에 빈틈없이 채우는 Kanoodle 3D 퍼즐 게임. 마우스로 게임 플레이트를 직접 잡고 흔들어 보세요!">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="styles.css">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1607063568131489"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <!-- Ambient Background Glow -->
+  <div class="bg-glow bg-glow-blue"></div>
+  <div class="bg-glow bg-glow-purple"></div>
+
+  <!-- Header Navigation -->
+  <header class="main-header glass-header">
+    <div class="header-left">
+      <a href="../index.html" class="back-btn" title="CineAHO 홈으로 이동">
+        <i class="fa-solid fa-chevron-left"></i>
+      </a>
+      <div class="app-logo">
+        <i class="fa-solid fa-cubes logo-icon text-cyan"></i>
+        <h1 class="logo-text">카누들 3D <span class="engine-sub">Kanoodle 3D Puzzle</span></h1>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button id="theme-toggle" class="btn-theme-toggle" title="테마 전환">
+        <i class="fa-solid fa-sun"></i> <span>라이트</span>
+      </button>
+      <button onclick="location.href='../index.html'" class="btn-back-dashboard">
+        <i class="fa-solid fa-house"></i>
+        <span>포털 메인</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="kanoodle-container">
+    <!-- Hero Banner -->
+    <section class="game-hero-section glass-panel">
+      <div class="hero-left">
+        <div class="badge-capsule">
+          <span class="pulse-dot"></span>
+          <span>Three.js 3D Physics &amp; Acoustic Rattle Engine</span>
+        </div>
+        <h2 class="hero-game-title"><i class="fa-solid fa-cubes text-cyan"></i> 카누들 3D (Kanoodle 3D)</h2>
+        <p class="hero-desc">
+          서로 다른 색상을 가진 <strong>12개의 입체 구슬 퍼즐 조각</strong>을 회전(<code>R</code>) 및 반전(<code>F</code>)하여 11×5 3D 게임 플레이트에 빈틈없이 채워 넣으세요!
+          <strong>마우스로 플레이트(우클릭 드래그 또는 '플레이트 흔들기' 모드)</strong>를 잡고 흔들면 구슬들이 달그락거리는 소리와 함께 보드가 흔들리며, 세게 흔들면 미고정 조각을 비울 수 있습니다.
+        </p>
+      </div>
+      <div class="hero-right">
+        <div class="progress-widget glass-panel">
+          <span class="widget-label"><i class="fa-solid fa-trophy"></i> 클리어 진행률</span>
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="global-progress-bar" style="width: 0%;"></div>
+          </div>
+          <span class="progress-text" id="global-progress-text">0 / 15 레벨 완료 (0%)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Dashboard Grid -->
+    <section class="kanoodle-grid">
+      <!-- Left: 3D Board Viewport -->
+      <div class="viewport-column">
+        <div class="glass-panel viewport-wrapper">
+          
+          <!-- HUD Header Bar -->
+          <div class="game-header-bar">
+            <div class="lcd-display">
+              <span class="lcd-label">LEVEL</span>
+              <span class="lcd-num text-purple" id="level-display">01 / 15</span>
+            </div>
+            <div class="lcd-display">
+              <span class="lcd-label">DIFFICULTY</span>
+              <span class="lcd-num text-cyan" id="difficulty-display">입문</span>
+            </div>
+            <div class="lcd-display">
+              <span class="lcd-label">PLACED</span>
+              <span class="lcd-num text-green" id="placed-count-display">0 / 12</span>
+            </div>
+            <div class="lcd-display">
+              <span class="lcd-label">CELLS</span>
+              <span class="lcd-num text-gold" id="filled-cells-display">0 / 55</span>
+            </div>
+            <div class="lcd-display">
+              <span class="lcd-label">TIME</span>
+              <span class="lcd-num text-red" id="timer-display">00:00</span>
+            </div>
+          </div>
+
+          <!-- 3D Canvas Container -->
+          <div class="canvas-3d-outer" id="canvas-3d-outer">
+            <div id="three-canvas-container"></div>
+
+            <!-- Interaction Mode Floating Controls -->
+            <div class="floating-controls-top">
+              <button type="button" class="tool-pill active" id="btn-mode-place" title="보드에 조각 놓기/회수">
+                <i class="fa-solid fa-hand-pointer"></i> 조각 놓기
+              </button>
+              <button type="button" class="tool-pill" id="btn-mode-shake" title="마우스로 플레이트를 잡고 흔들기">
+                <i class="fa-solid fa-hand-fist"></i> 플레이트 잡고 흔들기
+              </button>
+            </div>
+
+            <!-- Shake Meter Overlay (Appears when shaking) -->
+            <div class="shake-meter-overlay" id="shake-meter-overlay">
+              <div class="shake-meter-label">
+                <i class="fa-solid fa-wave-square"></i> 흔들기 강도 (100% 도달 시 미고정 조각 비우기)
+              </div>
+              <div class="shake-meter-track">
+                <div class="shake-meter-fill" id="shake-meter-fill"></div>
+              </div>
+            </div>
+
+            <div class="canvas-tip-bar">
+              <span><i class="fa-solid fa-mouse"></i> <strong>좌클릭</strong>: 조각 배치/회수</span>
+              <span><i class="fa-solid fa-rotate-right"></i> <strong>R</strong>: 회전 · <strong>F</strong>: 좌우 반전</span>
+              <span><i class="fa-solid fa-hand-back-fist"></i> <strong>우클릭 드래그</strong> (또는 흔들기 모드): 플레이트 흔들기 &amp; 소리!</span>
+            </div>
+          </div>
+
+          <!-- Action Footer Bar -->
+          <div class="board-footer-bar">
+            <div class="footer-left">
+              <label class="sound-toggle-label">
+                <i class="fa-solid fa-volume-high text-green"></i> <span>사운드</span>
+                <input type="checkbox" id="toggle-sound" checked>
+              </label>
+            </div>
+            <div class="footer-center">
+              <button type="button" class="btn btn-secondary" id="btn-rotate-piece">
+                <i class="fa-solid fa-rotate-right text-cyan"></i> 회전 (R)
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-flip-piece">
+                <i class="fa-solid fa-arrows-left-right text-purple"></i> 반전 (F)
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-hint">
+                <i class="fa-solid fa-lightbulb text-yellow"></i> 힌트 (<span id="hint-count-display">3</span>)
+              </button>
+            </div>
+            <div class="footer-right">
+              <button type="button" class="btn btn-secondary" id="btn-reset-level">
+                <i class="fa-solid fa-rotate-left"></i> 초기화
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: 12-Piece Palette & Level Selector -->
+      <div class="control-column">
+        <!-- 12 Colored Pieces Tray -->
+        <div class="glass-panel palette-panel">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-palette text-cyan"></i> 12개 퍼즐 조각 (고유 색상)</h3>
+            <span class="status-badge bg-cyan" id="remaining-pieces-badge">남은 조각: 0</span>
+          </div>
+          <p class="panel-desc">사용할 조각을 클릭한 뒤 3D 플레이트 위에 놓으세요. 이미 놓인 조각을 클릭하면 회수됩니다.</p>
+          <div class="pieces-palette-grid" id="pieces-palette-grid">
+            <!-- 12 piece cards rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Level Selector -->
+        <div class="glass-panel level-panel">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-layer-group text-purple"></i> 도전 레벨 선택</h3>
+            <span class="status-badge bg-purple">15개 스테이지</span>
+          </div>
+          <div class="levels-grid" id="levels-grid">
+            <!-- 15 level buttons rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Console Log -->
+        <div class="glass-panel terminal-logs-panel">
+          <div class="terminal-header">
+            <div class="terminal-dots">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <span class="terminal-title"><i class="fa-solid fa-terminal"></i> Kanoodle 3D Log</span>
+          </div>
+          <div class="terminal-body" id="game-console-logs">
+            <p class="log-line log-dim">[SYSTEM] 3D 카누들 엔진이 초기화되었습니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Clear Modal -->
+  <div class="modal-overlay" id="result-modal">
+    <div class="modal-content glass-panel">
+      <div class="modal-ribbon"><i class="fa-solid fa-award"></i></div>
+      <h2 class="modal-title" id="result-modal-title">PUZZLE COMPLETE!</h2>
+      <div class="modal-body">
+        <div class="results-stats-card">
+          <div class="results-icon-area">🏆</div>
+          <div class="results-text-area">
+            <p class="results-desc-main" id="result-desc-main">55개의 모든 칸을 완벽하게 채웠습니다!</p>
+            <p class="results-desc-sub" id="result-desc-sub">클리어 시간: 00:42</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-hero-start" id="btn-next-level">
+          <span>다음 레벨 도전</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="main-footer">
+    <p>&copy; 2026 CineAHO's SandBox. All rights reserved.</p>
+  </footer>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

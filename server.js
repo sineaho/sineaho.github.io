@@ -134,7 +134,7 @@ app.use((req, res, next) => {
 
     if (appName) {
       const clientIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
-      
+
       // 간단한 쿠키 파싱
       const cookies = {};
       if (req.headers.cookie) {
@@ -194,8 +194,8 @@ app.post('/api/analyze', async (req, res) => {
 
   const info = extractBlogInfo(url);
   if (!info) {
-    return res.status(400).json({ 
-      error: '올바른 네이버 블로그 주소가 아닙니다. 예시: https://blog.naver.com/아이디/글번호' 
+    return res.status(400).json({
+      error: '올바른 네이버 블로그 주소가 아닙니다. 예시: https://blog.naver.com/아이디/글번호'
     });
   }
 
@@ -216,10 +216,10 @@ app.post('/api/analyze', async (req, res) => {
     // 본문 컨테이너 탐색 (스마트에디터 ONE 및 구버전 폴백 포함)
     let mainContainer = $('.se-main-container');
     if (mainContainer.length === 0) {
-      mainContainer = $('#postViewArea'); 
+      mainContainer = $('#postViewArea');
     }
     if (mainContainer.length === 0) {
-      mainContainer = $('.post_ct'); 
+      mainContainer = $('.post_ct');
     }
     if (mainContainer.length === 0) {
       mainContainer = $('#dirDetail, .se_viewer, #naverBlogStartContent');
@@ -228,7 +228,7 @@ app.post('/api/analyze', async (req, res) => {
     // 제목 추출
     let title = $('.se-viewer .se-title-text').text().trim();
     if (!title) {
-      title = $('.se_title .se_textarea').text().trim(); 
+      title = $('.se_title .se_textarea').text().trim();
     }
     if (!title) {
       title = $('title').text().replace(' : 네이버 블로그', '').trim();
@@ -242,7 +242,7 @@ app.post('/api/analyze', async (req, res) => {
     const images = [];
 
     const components = mainContainer.find('.se-component, .se-component-content, .se_component');
-    
+
     // 중복 및 중첩된 하위 컴포넌트 제외 필터링 (가장 상위 컴포넌트만 남김)
     const topLevelComponents = [];
     components.each((i, el) => {
@@ -279,7 +279,7 @@ app.post('/api/analyze', async (req, res) => {
             if (!text) return;
 
             const classAttr = p.attr('class') || '';
-            
+
             // 소제목 클래스 검출 (.se-title-paragraph)
             const isTitleParagraph = p.hasClass('se-title-paragraph') || classAttr.includes('se-title-paragraph');
 
@@ -317,7 +317,7 @@ app.post('/api/analyze', async (req, res) => {
             imageCount++;
             const imgSrc = imgTag.attr('src') || imgTag.attr('data-lazy-src') || '';
             const caption = comp.find('.se-caption').text().trim();
-            
+
             images.push({ src: imgSrc, caption });
             bodyMarkdown.push(`\n[이미지: ${caption || '본문 이미지'}]\n`);
           }
@@ -328,7 +328,7 @@ app.post('/api/analyze', async (req, res) => {
           const linkTag = comp.find('a');
           const href = linkTag.attr('href') || '';
           const linkTitle = comp.find('.se-link-title').text().trim() || '외부 링크';
-          
+
           bodyMarkdown.push(`\n[링크: ${linkTitle}](${href})\n`);
         }
         // 5. 표 컴포넌트
@@ -355,7 +355,7 @@ app.post('/api/analyze', async (req, res) => {
     } else {
       // 컴포넌트 구조가 아닌 경우 (완전 구버전)
       mainContainer.find('p, div, br').each((i, el) => {
-        const text = $(el).clone().children().remove().end().text().trim(); 
+        const text = $(el).clone().children().remove().end().text().trim();
         if (text) {
           bodyMarkdown.push(text);
         }
@@ -383,7 +383,7 @@ app.post('/api/analyze', async (req, res) => {
 
     // 해시태그 수집
     const tags = [];
-    
+
     // 1단계: tagName 파라미터 디코딩
     $('a[href*="tagName="], a[href*="SearchPostList.nhn"], a[href*="SearchPostList.naver"]').each((i, el) => {
       const href = $(el).attr('href') || '';
@@ -426,7 +426,7 @@ app.post('/api/analyze', async (req, res) => {
                 cleanTag = cleanTag.replace(/\\u([0-9a-fA-F]{4})/g, (m, grp) => {
                   return String.fromCharCode(parseInt(grp, 16));
                 });
-              } catch (e) {}
+              } catch (e) { }
             }
             cleanTag = cleanTag.replace(/\\/g, '');
             if (cleanTag && !tags.includes(cleanTag)) {
@@ -445,7 +445,7 @@ app.post('/api/analyze', async (req, res) => {
               cleanTag = cleanTag.replace(/\\u([0-9a-fA-F]{4})/g, (m, grp) => {
                 return String.fromCharCode(parseInt(grp, 16));
               });
-            } catch (e) {}
+            } catch (e) { }
           }
           cleanTag = cleanTag.replace(/\\/g, '');
           if (cleanTag && !tags.includes(cleanTag)) {
@@ -460,7 +460,7 @@ app.post('/api/analyze', async (req, res) => {
     const lines = fullText.split('\n');
     lines.forEach(line => {
       if (line.trim().startsWith('##')) return; // 헤더 제외
-      
+
       const bodyTagRegex = /(?<!#)#([a-zA-Z0-9ㄱ-ㅎㅏ-ㅣ가-힣_]{1,30})/g;
       let bodyTagMatch;
       while ((bodyTagMatch = bodyTagRegex.exec(line)) !== null) {
@@ -483,8 +483,8 @@ app.post('/api/analyze', async (req, res) => {
 
   } catch (error) {
     console.error('통합서버 크롤링 실패:', error.message);
-    res.status(500).json({ 
-      error: '블로그 내용을 가져오는 데 실패했습니다. 주소를 확인하시거나 잠시 후 다시 시도해 주세요.' 
+    res.status(500).json({
+      error: '블로그 내용을 가져오는 데 실패했습니다. 주소를 확인하시거나 잠시 후 다시 시도해 주세요.'
     });
   }
 });
@@ -547,8 +547,8 @@ app.get('/api/assembly-members', (req, res) => {
 
   if (name) {
     const nameClean = name.trim().toLowerCase();
-    filtered = filtered.filter(m => 
-      (m.NAAS_NM || '').toLowerCase().includes(nameClean) || 
+    filtered = filtered.filter(m =>
+      (m.NAAS_NM || '').toLowerCase().includes(nameClean) ||
       (m.NAAS_CH_NM || '').toLowerCase().includes(nameClean)
     );
   }
@@ -560,8 +560,8 @@ app.get('/api/assembly-members', (req, res) => {
 
   if (committee) {
     const commClean = committee.trim().toLowerCase();
-    filtered = filtered.filter(m => 
-      (m.BLNG_CMIT_NM || '').toLowerCase().includes(commClean) || 
+    filtered = filtered.filter(m =>
+      (m.BLNG_CMIT_NM || '').toLowerCase().includes(commClean) ||
       (m.CMIT_NM || '').toLowerCase().includes(commClean)
     );
   }
@@ -624,11 +624,11 @@ app.get('/api/stock/history/:code', async (req, res) => {
   const { code } = req.params;
   const { market, price } = req.query;
   const currentPrice = price ? parseFloat(price) : null;
-  
+
   if (!code) {
     return res.status(400).json({ error: 'Stock code is required' });
   }
-  
+
   try {
     const history = await historyLoader.getStockHistory(code, market, currentPrice);
     res.json(history);
@@ -709,7 +709,7 @@ app.get('/api/rss-proxy', async (req, res) => {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     res.setHeader('Expires', '0');
-    
+
     const contentType = response.headers['content-type'] || 'text/xml';
     res.set('Content-Type', contentType);
     res.send(response.data);
@@ -755,14 +755,14 @@ app.get('/api/naver-blog/latest', async (req, res) => {
       const link = $(el).find('link').text() || '';
       const description = $(el).find('description').text() || '';
       const pubDate = $(el).find('pubDate').text() || '';
-      
+
       // Clean up description HTML
       const descDoc = cheerio.load(description);
       let textContent = descDoc.text().trim();
-      
+
       // Normalize whitespace
       textContent = textContent.replace(/\s+/g, ' ');
-      
+
       // Basic summary (limit to 180 characters)
       let summary = textContent;
       if (textContent.length > 180) {
@@ -1004,7 +1004,7 @@ async function getYahooCredentials() {
       timeout: 8000
     });
     const crumb = resCrumb.data;
-    
+
     yahooCredentials = { cookie, crumb };
     lastCredentialsTime = Date.now();
     console.log('[YAHOO CREDENTIALS] Successfully updated cache. Crumb:', crumb);
@@ -1139,7 +1139,7 @@ async function translateKoToEn(query) {
 async function resolveStockCode(query) {
   if (!query) return query;
   query = query.trim();
-  
+
   // 1. 한국어 별칭 사전 즉시 조회 (테슬라 -> TSLA, 도요타 -> 7203 등)
   const normalizedKo = query.replace(/\s+/g, '');
   if (KOREAN_STOCK_ALIASES[normalizedKo]) {
@@ -1153,12 +1153,12 @@ async function resolveStockCode(query) {
     console.log(`[RESOLVER] Direct English alias match: "${query}" -> "${ENGLISH_STOCK_ALIASES[upperQuery]}"`);
     return ENGLISH_STOCK_ALIASES[upperQuery];
   }
-  
+
   // 3. 한국 주식 코드(6자리 숫자) 또는 일본 주식 코드(4자리 숫자)인 경우 그대로 반환
   if (/^[0-9]{6}$/.test(query) || /^[0-9]{4}$/.test(query)) {
     return query;
   }
-  
+
   // 4. 영문 티커 직접 입력 (1~5자리 대소문자 매칭 및 상위 알려진 티커 확인)
   if (/^[A-Za-z]{1,5}$/.test(query)) {
     const knownTickers = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'GOOG', 'META', 'TSLA', 'BRK-B', 'AVGO', 'LLY', 'AMD', 'NFLX', 'INTC', 'QCOM', 'MU', 'TM', 'SONY'];
@@ -1175,13 +1175,13 @@ async function resolveStockCode(query) {
       headers: { 'User-Agent': userAgent },
       timeout: 5000
     });
-    
+
     const $ = cheerio.load(res.data);
     let resolved = null;
-    
+
     $('a').each((i, el) => {
       const href = $(el).attr('href') || '';
-      
+
       // 국내 주식 다이렉트 링크 (PC)
       if (href.includes('finance.naver.com/item/main')) {
         const match = href.match(/code=(\d+)/);
@@ -1190,7 +1190,7 @@ async function resolveStockCode(query) {
           return false;
         }
       }
-      
+
       // 국내 주식 다이렉트 링크 (모바일)
       if (href.includes('m.stock.naver.com/domestic/stock/')) {
         const match = href.match(/\/stock\/(\d+)/);
@@ -1199,7 +1199,7 @@ async function resolveStockCode(query) {
           return false;
         }
       }
-      
+
       // 해외 주식 링크 (모바일)
       if (href.includes('m.stock.naver.com/worldstock/stock/')) {
         const match = href.match(/\/stock\/([^/]+)\/main/);
@@ -1214,7 +1214,7 @@ async function resolveStockCode(query) {
         }
       }
     });
-    
+
     if (resolved) {
       console.log(`[RESOLVER] Resolved query "${query}" to ticker "${resolved}" via Naver`);
       return resolved;
@@ -1264,21 +1264,21 @@ async function resolveStockCode(query) {
 async function fetchStockNews(query) {
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=ko&gl=KR&ceid=KR:ko`;
   const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
-  
+
   try {
     const response = await axios.get(url, {
       headers: { 'User-Agent': userAgent },
       timeout: 8000
     });
     const $ = cheerio.load(response.data, { xmlMode: true });
-    
+
     const newsList = [];
     $('item').each((i, el) => {
       const title = $(el).find('title').text().trim();
       const link = $(el).find('link').text().trim();
       const pubDate = $(el).find('pubDate').text().trim();
       const source = $(el).find('source').text().trim();
-      
+
       newsList.push({ title, link, pubDate, source });
     });
     return newsList;
@@ -1290,18 +1290,18 @@ async function fetchStockNews(query) {
 
 // 불용어 목록 정의
 const KOREAN_STOP_WORDS = new Set([
-  '이', '가', '은', '는', '을', '를', '에', '의', '와', '과', '으로', '로', '에서', '등', '및', '대해', '위해', 
-  '하는', '한다', '것', '수', '그', '이', '저', '일', '년', '월', '개', '원', '적', '주', '상', '하', '전', '후', 
-  '최근', '올해', '내년', '지난', '오전', '오후', '하루', '이틀', '뉴스', '기사', '속보', '게시판', '종목', '분석', 
-  '전망', '일부', '대다수', '관련', '때문', '때문에', '대비', '기준', '오늘', '어제', '내일', '주가', '주식', '상승', 
+  '이', '가', '은', '는', '을', '를', '에', '의', '와', '과', '으로', '로', '에서', '등', '및', '대해', '위해',
+  '하는', '한다', '것', '수', '그', '이', '저', '일', '년', '월', '개', '원', '적', '주', '상', '하', '전', '후',
+  '최근', '올해', '내년', '지난', '오전', '오후', '하루', '이틀', '뉴스', '기사', '속보', '게시판', '종목', '분석',
+  '전망', '일부', '대다수', '관련', '때문', '때문에', '대비', '기준', '오늘', '어제', '내일', '주가', '주식', '상승',
   '하락', '돌파', '기록', '달성', '이유', '원인', '배경', '상황', '결과', '내용', '모습', '가운데', '대표', '임원'
 ]);
 
 const ENGLISH_STOP_WORDS = new Set([
-  'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'with', 'by', 'about', 'against', 
-  'between', 'into', 'through', 'during', 'before', 'after', 'above', 'below', 'from', 'up', 'down', 
-  'of', 'off', 'over', 'under', 'again', 'further', 'then', 'once', 'here', 'there', 'when', 'where', 
-  'why', 'how', 'all', 'any', 'both', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 
+  'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'with', 'by', 'about', 'against',
+  'between', 'into', 'through', 'during', 'before', 'after', 'above', 'below', 'from', 'up', 'down',
+  'of', 'off', 'over', 'under', 'again', 'further', 'then', 'once', 'here', 'there', 'when', 'where',
+  'why', 'how', 'all', 'any', 'both', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no',
   'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too', 'very', 'can', 'will', 'just', 'should', 'now',
   'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'but', 'if'
 ]);
@@ -1321,16 +1321,16 @@ function generateKeywords(newsList, companyName, description = '') {
         temp = temp.replace(shortNameRegex, ' ');
       }
     }
-    
+
     // 뉴스 기사 언론사 꼬리글 제거
     const hyphenIdx = temp.lastIndexOf(' - ');
     if (hyphenIdx !== -1) {
       temp = temp.substring(0, hyphenIdx);
     }
-    
+
     // 특수문자 제거
     temp = temp.replace(/[\[\]\(\)\{\}\<\>\"\'\,\.\?\!\-\_\:\;\~\&\+\=\*\/\#\|]/g, ' ');
-    
+
     const tokens = temp.split(/\s+/);
     tokens.forEach(t => {
       const clean = t.trim();
@@ -1836,7 +1836,7 @@ app.get('/api/stock/analyze', async (req, res) => {
   let companyName = code;
   let industry = 'N/A';
   let description = '';
-  
+
   // 한국 주식 코드 판별 (6자리 숫자)
   const isKR = /^[0-9]{6}$/.test(code);
   // 일본 주식 코드 판별 (4자리 숫자)
@@ -1904,7 +1904,7 @@ app.get('/api/stock/analyze', async (req, res) => {
 
           const cleanPrice = (basicRes.data.closePrice || '0').toString().replace(/,/g, '');
           const currentPrice = parseFloat(cleanPrice) || 0;
-          
+
           const cleanChange = (basicRes.data.compareToPreviousClosePrice || '0').toString().replace(/,/g, '');
           const change = parseFloat(cleanChange) || 0;
           const pct = parseFloat(basicRes.data.fluctuationsRatio) || 0;
@@ -1984,7 +1984,7 @@ app.get('/api/stock/analyze', async (req, res) => {
             metrics.currentRatio = 150; // 기본 마진
             metrics.eps = parseNum('EPS', targetYk);
             metrics.bps = parseNum('BPS', targetYk);
-            
+
             const dps = parseNum('주당배당금', targetYk) || parseNum('주당배당금', prevYk);
             if (dps && metrics.currentPrice > 0) {
               metrics.dividendYield = parseFloat(((dps / metrics.currentPrice) * 100).toFixed(2));
@@ -2020,7 +2020,7 @@ app.get('/api/stock/analyze', async (req, res) => {
             if (metrics.beta === null) metrics.beta = yData.defaultKeyStatistics?.beta?.raw || 1.1;
             metrics.grossMargin = (yData.financialData?.grossMargins?.raw * 100) || 40;
             metrics.netMargin = (yData.financialData?.profitMargins?.raw * 100) || 15;
-            
+
             if (!finalData.marketCap || finalData.marketCap === 'N/A') {
               finalData.marketCap = yData.summaryDetail?.marketCap?.fmt || 'N/A';
             }
@@ -2029,7 +2029,7 @@ app.get('/api/stock/analyze', async (req, res) => {
       } catch (yErr) {
         console.warn('[ANALYZE] KR Yahoo secondary fetch notice:', yErr.message);
       }
-      
+
       // 시가총액 계산 보완 (가격 * 상장주식수 근사치 또는 기본 포맷)
       if (!finalData.marketCap || finalData.marketCap === 'N/A') {
         finalData.marketCap = metrics.currentPrice > 0 ? `${((metrics.currentPrice * 6000000) / 1000000000000).toFixed(1)}T KRW` : '정보 확인 중';
@@ -2038,7 +2038,7 @@ app.get('/api/stock/analyze', async (req, res) => {
       // 부채/현금 흐름 기본값 보정
       if (metrics.totalDebt === null && metrics.debtToEquity !== null) {
         metrics.totalDebt = metrics.debtToEquity > 0 ? 1000000 * metrics.debtToEquity : 0;
-        metrics.freeCashflow = 2500000; 
+        metrics.freeCashflow = 2500000;
         metrics.operatingCashflow = 3500000;
         metrics.grossMargin = 45;
         metrics.netMargin = 15;
@@ -2055,7 +2055,7 @@ app.get('/api/stock/analyze', async (req, res) => {
         finalData.market = 'US (Nasdaq/NYSE)';
       }
       finalData.symbol = symbol;
-      
+
       const profile = GLOBAL_STOCK_PROFILES[code] || GLOBAL_STOCK_PROFILES[symbol] || null;
       if (profile) {
         companyName = profile.companyName;
@@ -2084,12 +2084,12 @@ app.get('/api/stock/analyze', async (req, res) => {
           const prevClose = meta.chartPreviousClose || livePrice;
           const change = livePrice - prevClose;
           const pct = prevClose > 0 ? (change / prevClose) * 100 : 0;
-          
+
           finalData.price = livePrice;
           finalData.change = change;
           finalData.pct = pct;
           metrics.currentPrice = livePrice;
-          
+
           if (meta.exchangeName) {
             if (isJP) finalData.market = 'JP (Tokyo)';
             else finalData.market = meta.exchangeName.includes('NMS') ? 'US (Nasdaq)' : `US (${meta.exchangeName})`;
@@ -2181,7 +2181,7 @@ app.get('/api/stock/analyze', async (req, res) => {
         metrics.netMargin = metrics.netMargin || 15.0;
         metrics.dividendYield = metrics.dividendYield !== null ? metrics.dividendYield : 1.2;
         metrics.beta = metrics.beta || 1.15;
-        
+
         finalData.financialTable = [
           { year: '2022.12', revenue: '52,400', opIncome: '7,800', netIncome: '6,100', roe: '14.2%', debtRatio: '48.0%', per: '24.1', pbr: '3.5' },
           { year: '2023.12', revenue: '58,200', opIncome: '9,100', netIncome: '7,300', roe: '15.8%', debtRatio: '46.5%', per: '23.0', pbr: '3.3' },
@@ -2217,12 +2217,12 @@ app.get('/api/stock/analyze', async (req, res) => {
 
   } catch (error) {
     console.error(`[ANALYZE] API analysis failed for ${code}:`, error.message);
-    
+
     // 심각한 오류 발생 시에도 입력된 종목 티커 기반 맞춤형 데이터 반환
     const profile = GLOBAL_STOCK_PROFILES[code] || null;
     const fallbackName = profile?.companyName || (isKR ? `${code} (국내 종목)` : isJP ? `${code} (도요타 등 일본 주식)` : `${code} (미국 주식)`);
     const mockPrice = profile?.defaultPrice || (isKR ? 72000 : isJP ? 3311 : 200);
-    
+
     const fallbackData = {
       code,
       symbol,
@@ -2245,7 +2245,7 @@ app.get('/api/stock/analyze', async (req, res) => {
         { title: '글로벌 주요 증권사 목표 주가 상향 조정 릴레이 지속', link: '#', pubDate: 'Thu, 11 Jun 2026', source: '글로벌포커스' }
       ],
       keywords: [
-        { text: 'AI', value: 15 }, { text: '성장세', value: 12 }, { text: '실적', value: 10 }, 
+        { text: 'AI', value: 15 }, { text: '성장세', value: 12 }, { text: '실적', value: 10 },
         { text: '혁신', value: 8 }, { text: '글로벌', value: 7 }, { text: '주가', value: 6 }
       ],
       grading: calculateInvestmentGrade(profile?.metrics || {
@@ -2255,7 +2255,7 @@ app.get('/api/stock/analyze', async (req, res) => {
         dividendYield: 1.5, dividendPayoutRatio: 25, beta: 1.1, pegRatio: 1.0, totalCash: 500000, totalDebt: 150000
       })
     };
-    
+
     if (isKR) {
       fallbackData.newsLink = `https://finance.naver.com/item/news.naver?code=${code}`;
       fallbackData.financialLink = `https://finance.naver.com/item/coinfo.naver?code=${code}`;
@@ -2288,7 +2288,7 @@ function classifyBioSubfield(title) {
   const text = title.toLowerCase();
   let bestSubfield = 'General Medicine';
   let maxMatches = 0;
-  
+
   for (const [subfield, kwList] of Object.entries(BIO_SUBFIELD_KEYWORDS)) {
     let matches = 0;
     kwList.forEach(kw => {
@@ -2329,7 +2329,7 @@ const staticBioPapers = [
 
 app.get('/api/bio-trends', async (req, res) => {
   const bypassCache = req.query.refresh === 'true';
-  
+
   // 1. 캐시 검사
   if (!bypassCache && fs.existsSync(BIO_CACHE_FILE)) {
     try {
@@ -2347,36 +2347,36 @@ app.get('/api/bio-trends', async (req, res) => {
   // 2. PubMed에서 라이브 크롤링 수행
   console.log('[BIO TRENDS] Cache miss. Querying NCBI PubMed for recent publications...');
   const userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
-  
+
   try {
     // 최근 생물학/의학 관련 논문 60개 검색
     const searchUrl = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=biomedical[All+Fields]+OR+medicine[All+Fields]+OR+biology[All+Fields]&retmode=json&sort=pub_date&retmax=60';
     const searchRes = await axios.get(searchUrl, { headers: { 'User-Agent': userAgent }, timeout: 8000 });
     const idList = searchRes.data?.esearchresult?.idlist || [];
-    
+
     if (idList.length === 0) {
       throw new Error('NCBI returned empty idlist');
     }
-    
+
     // ID 리스트에 대한 esummary 요약 정보 조회
     const summaryUrl = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${idList.join(',')}&retmode=json`;
     const summaryRes = await axios.get(summaryUrl, { headers: { 'User-Agent': userAgent }, timeout: 10000 });
     const results = summaryRes.data?.result || {};
     const uids = results.uids || [];
-    
+
     const parsedPapers = [];
-    
+
     uids.forEach((uid, idx) => {
       const paper = results[uid];
       if (!paper || !paper.title) return;
-      
+
       const title = paper.title.replace(/\.$/, ''); // 끝 마침표 제거
-      const authors = paper.authors?.length > 0 
+      const authors = paper.authors?.length > 0
         ? (paper.authors.slice(0, 3).map(a => a.name).join(', ') + (paper.authors.length > 3 ? ' et al.' : ''))
         : 'Unknown Authors';
-      
+
       const journal = paper.source || 'Medical Journal';
-      
+
       // 발행 연도 파싱
       const currentYear = new Date().getFullYear();
       let year = currentYear;
@@ -2384,12 +2384,12 @@ app.get('/api/bio-trends', async (req, res) => {
       if (yearMatch) {
         year = parseInt(yearMatch[1], 10);
       }
-      
+
       // 미래의 연도인 경우 현재 연도로 보정 (예: 2027, 2028 등 ahead-of-print로 인한 미래 날짜 표기)
       if (year > currentYear) {
         year = currentYear;
       }
-      
+
       // Impact Factor 하드코딩 매핑 및 보정
       let impactFactor = 8.5; // 기본값
       const jLower = journal.toLowerCase();
@@ -2406,20 +2406,20 @@ app.get('/api/bio-trends', async (req, res) => {
       else if (jLower.includes('cell')) impactFactor = Math.round((Math.random() * 15 + 15) * 10) / 10;
       else if (jLower.includes('science')) impactFactor = Math.round((Math.random() * 15 + 15) * 10) / 10;
       else impactFactor = Math.round((Math.random() * 10 + 4) * 10) / 10;
-      
+
       // 분야(Subfield) 자동 형태소 판단
       const subfield = classifyBioSubfield(title);
-      
+
       // 인용수 시뮬레이션 (Impact Factor 및 발행 연도 차이 감안)
       const ageInYears = Math.max(1, (currentYear + 1) - year);
       const citations = Math.round(impactFactor * (Math.random() * 1.5 + 0.5) * ageInYears);
-      
+
       // Altmetric 스코어 시뮬레이션
       const altmetric = Math.round(citations * (Math.random() * 2 + 1)) + Math.floor(Math.random() * 50);
-      
+
       // 키워드 정제
       const keywords = extractBioKeywords(title);
-      
+
       // 요약설명
       const abstract = `This study reports on "${title}" published in ${journal} (${year}). The researchers investigated clinical and molecular parameters, contributing new insights to the subfield of ${subfield}.`;
 
@@ -2450,16 +2450,16 @@ app.get('/api/bio-trends', async (req, res) => {
 
   } catch (err) {
     console.error('[BIO TRENDS] PubMed Live fetch failed:', err.message);
-    
+
     // PubMed API 로드 실패 시, 캐시가 존재하면 예전 캐시를 만료 여부 상관 없이 반환
     if (fs.existsSync(BIO_CACHE_FILE)) {
       console.log('[BIO TRENDS] Server fall back to expired cache due to NCBI network failure.');
       try {
         const cachedData = fs.readFileSync(BIO_CACHE_FILE, 'utf8');
         return res.json({ success: true, data: JSON.parse(cachedData), isExpiredFallback: true });
-      } catch (cErr) {}
+      } catch (cErr) { }
     }
-    
+
     // 아예 캐시도 없는 완전 초기 상태인 경우 static 데이터 반환하여 안정성 확보
     console.log('[BIO TRENDS] Server fallback to static seminal paper list.');
     res.json({ success: true, data: staticBioPapers, isStaticFallback: true });
@@ -2640,31 +2640,31 @@ function generateShoppingFallback(query) {
 
   malls.forEach((mall) => {
     const isCoupang = mall.includes('쿠팡');
-    
+
     for (let i = 1; i <= 20; i++) {
       // Choose a spec item
       const specIdx = (i - 1) % specs.length;
       const specText = specs[specIdx];
       const name = `${brand} ${query} ${specText} (${i}번 제품)`;
-      
+
       // Calculate realistic price variation (e.g. ±25% around base price based on index and mall)
       const priceVariationFactor = 0.85 + (i * 0.015) + (isCoupang ? -0.02 : 0.03);
       const price = Math.round((basePrice * priceVariationFactor) / 100) * 100; // round to 100 won
-      
+
       // Generate ratings (4.2 ~ 4.9)
       const rating = Math.round((4.2 + ((i * 3 + (isCoupang ? 5 : 2)) % 8) * 0.1) * 10) / 10;
-      
+
       // Generate review count (50 ~ 3800)
       const reviewCount = Math.round(50 + ((i * 137 + (isCoupang ? 800 : 200)) % 3750));
-      
+
       // Compute popularity score: rating * 15 + log10(reviewCount) * 12
       const popularityScore = Math.round((rating * 15 + Math.log10(reviewCount) * 12) * 10) / 10;
-      
+
       // Mock links
-      const link = isCoupang 
+      const link = isCoupang
         ? `https://www.coupang.com/np/search?q=${encodeURIComponent(query)}`
         : `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(query)}`;
-      
+
       // Mock image based on category
       const imgList = CATEGORY_IMAGES[category] || CATEGORY_IMAGES.general;
       const imgId = imgList[(i + (isCoupang ? 2 : 0)) % imgList.length];
@@ -2769,7 +2769,7 @@ app.get('/api/shopping/search', async (req, res) => {
         const price = parseInt(priceText, 10) || 0;
         const mall = $n(el).find('[class*="product_mall__"]').text().trim() || '네이버쇼핑';
         const link = $n(el).find('[class*="product_title__"] a').attr('href') || '';
-        
+
         const imgTag = $n(el).find('img');
         let image = '';
         if (imgTag.length > 0) {
@@ -2778,7 +2778,7 @@ app.get('/api/shopping/search', async (req, res) => {
         if (image && image.startsWith('//')) {
           image = 'https:' + image;
         }
-        
+
         const rating = Math.round((4.3 + (i % 7) * 0.1) * 10) / 10;
         const reviewCount = Math.round(30 + (i * 123 % 2000));
 
@@ -2828,7 +2828,7 @@ app.get('/api/shopping/search', async (req, res) => {
   const minPrice = prices.length > 0 ? Math.min(...prices) : 0;
   const maxPrice = prices.length > 0 ? Math.max(...prices) : 0;
   const avgPrice = prices.length > 0 ? Math.round(prices.reduce((sum, val) => sum + val, 0) / prices.length) : 0;
-  
+
   // Median price
   let medianPrice = 0;
   if (prices.length > 0) {
@@ -2842,13 +2842,13 @@ app.get('/api/shopping/search', async (req, res) => {
   if (prices.length > 0) {
     const range = maxPrice - minPrice;
     const binSize = range > 0 ? Math.ceil(range / 5) : 1000;
-    
+
     for (let i = 0; i < 5; i++) {
       const binMin = minPrice + i * binSize;
       const binMax = minPrice + (i + 1) * binSize - 1;
       const count = prices.filter(p => p >= binMin && p <= binMax).length;
       priceBins.push({
-        label: `${Math.round(binMin/10000)}만~${Math.round(binMax/10000)}만`,
+        label: `${Math.round(binMin / 10000)}만~${Math.round(binMax / 10000)}만`,
         count
       });
     }
@@ -3227,11 +3227,11 @@ app.post('/api/video/extract', upload.single('videoFile'), async (req, res) => {
     }
 
     const fileStats = fs.statSync(result.outputPath);
-    
+
     // Send file size and download the file
     res.setHeader('X-File-Size', fileStats.size);
     res.setHeader('Access-Control-Expose-Headers', 'X-File-Size, Content-Disposition');
-    
+
     res.download(result.outputPath, result.fileName, (err) => {
       // Clean up final converted temp file after download completes/fails
       if (fs.existsSync(result.outputPath)) {
@@ -3434,107 +3434,107 @@ app.get('/api/naver-blog-analyze', async (req, res) => {
       console.warn(`[NAVER BLOG] RSS 파싱 실패 (${blogId}), 데모용 폴백 데이터를 생성합니다:`, err.message);
       isFallback = true;
 
-    // 아이디 기반 카테고리 테마 판별
-    let theme = 'general';
-    const cleanId = blogId.toLowerCase();
-    if (cleanId.includes('tech') || cleanId.includes('it') || cleanId.includes('dev') || cleanId.includes('code')) theme = 'tech';
-    else if (cleanId.includes('beauty') || cleanId.includes('fashion') || cleanId.includes('makeup')) theme = 'beauty';
-    else if (cleanId.includes('food') || cleanId.includes('eat') || cleanId.includes('cook') || cleanId.includes('travel')) theme = 'food';
+      // 아이디 기반 카테고리 테마 판별
+      let theme = 'general';
+      const cleanId = blogId.toLowerCase();
+      if (cleanId.includes('tech') || cleanId.includes('it') || cleanId.includes('dev') || cleanId.includes('code')) theme = 'tech';
+      else if (cleanId.includes('beauty') || cleanId.includes('fashion') || cleanId.includes('makeup')) theme = 'beauty';
+      else if (cleanId.includes('food') || cleanId.includes('eat') || cleanId.includes('cook') || cleanId.includes('travel')) theme = 'food';
 
-    const fallbackThemes = {
-      tech: {
-        title: `IT/테크 전문 ${blogId}의 테크하우스`,
-        desc: '최신 디바이스 리뷰, 프론트엔드 최적화 및 인공지능 트렌드 가이드',
-        categories: ['IT/테크', '디지털 가전', '인공지능', '프로그래밍'],
-        posts: [
-          'M4 칩 탑재 맥북 프로 사용기 - 성능과 배터리 타임 혁신적 개선',
-          '아이폰 17 울트라 핵심 루머 총정리 - 슬림 폼팩터의 등장 배경',
-          'Gemini Nano 온디바이스 AI 활용법 및 개발자 최적화 가이드',
-          'React 19에서 변경된 핵심 패러다임과 컴포넌트 실사용 후기',
-          '초보 개발자를 위한 Git & GitHub 브랜치 관리 및 충돌 방지 꿀팁',
-          '쿠팡플레이 4K 스트리밍 화질 깨짐 현상 원인 및 해결 노하우',
-          'Windows 11 신형 프리뷰 탑재 Copilot 신기능 직접 다뤄보니',
-          '웹 렌더링 성능 가속화 기법 - 레이지 로딩과 이미지 압축 리포트',
-          '키크론 Q1 Max 풀알루미늄 폼가스켓 키보드 매력과 타이핑 타건 후기',
-          '공식 OpenAI API 연동 크롬 확장 프로그램 제작 튜토리얼 A to Z'
-        ]
-      },
-      beauty: {
-        title: `${blogId}의 뷰티풀 스타일 라이프`,
-        desc: '메이크업 추천, 톤별 퍼스널 코디 및 감성 브랜드 내돈내산 가이드',
-        categories: ['뷰티/코스메틱', '데일리 룩북', '헤어 레시피', '라이프스타일'],
-        posts: [
-          '봄 웜톤 찰떡 신상 벨벳 틴트 5종 밀착 발색 비교 리뷰',
-          '건조한 환절기 피부 속건조 완벽 케어 히알루론산 크림 내돈내산 추천',
-          '올리브영 세일 꿀템 - 유튜버 추천 숨겨진 인생템 7가지 상세 분석',
-          '2026 아메카지 스타일 룩북 - 봄가을 남녀공용 아우터 스타일 코디',
-          '얼굴형 보정 단발 태슬컷 3개월 유지 관리법 및 드라이 요령',
-          '샤넬 보이백 미디움 클래식 캐주얼 데일리 코디 연출법 3가지',
-          '민감성 피부를 위한 아누아 어성초 수분 토너 진정 솔직 후기',
-          '눈 시림 없는 백탁 무자극 촉촉한 선크림 브랜드 전격 분석',
-          '성수동 이색 편집숍 가구점 투어 - 주말 인테리어 소품 쇼핑 리스트',
-          '노화 방지를 위한 레티놀 크림 함량별 입문 사용 규칙 및 주의사항'
-        ]
-      },
-      food: {
-        title: `${blogId}의 미식 레이더 & 여행 지도`,
-        desc: '골목식당 리얼 맛집 리뷰, 감성 오션뷰 카페 정보 및 주말 여행지 추천',
-        categories: ['맛집 탐방', '카페 투어', '국내 여행', '글램핑 요리'],
-        posts: [
-          '성수동 예약 필수 뇨끼 맛집 - 이탈리안 빈티지 생면 파스타 후기',
-          '속초 동해바다 한눈에 들어오는 오션뷰 베이커리 감성 카페 지도',
-          '종로 을지로 3가 골목 노포 탐방 - 연탄 돼지갈비와 감자탕의 정취',
-          '에스프레소 초보자용 가이드 - 피에노, 콘파냐, 로마노 맛 차이 비교',
-          '글램핑 캠핑 그리들 삼겹살 김치 치즈 볶음밥 황금 레시피',
-          '강릉 중앙시장 필수 먹거리 투어 - 오징어순대부터 아이스크림 호떡까지',
-          '제주도 조용한 동쪽 구좌읍 감성 독채 독특한 포토존 내돈내산 후기',
-          '홈베이킹 성공 공식 - 노오븐 초간단 촉촉 바스크 치즈케이크 만들기',
-          '부산 영도 흰여울문화마을 탁 트인 바다 전망 골목 산책 로드맵',
-          '여의도 더현대 서울 웨이팅 줄이기 비법과 디저트 핫플 총정리'
-        ]
-      },
-      general: {
-        title: `${blogId}의 일상다반사 아카이브`,
-        desc: '독서 에세이, 소소한 재테크 정보 및 건강관리 홈트레이닝 기록',
-        categories: ['일상/생각', '도서 리뷰', '앱테크/재테크', '웰니스/운동'],
-        posts: [
-          '도서 리뷰 - 김호연 소설 속 따뜻한 시선과 위로의 서평 후기',
-          '소소한 부업 가이드 - 3주 동안 5만 원 캐시 모은 만보기 앱 분석',
-          '주간 일기 - 주말 선유도 공원 피크닉과 홈베이킹 스콘 일지',
-          '청년 적금 금리 비교 추천 - 최고 연 6% 우대이율 통장 개설 가이드',
-          '거북목 교정 밴드 1개월 사용 후기 - 뻐근한 허리 통증 극복 과정',
-          '실내 유산소 홈트 루틴 - 아파트 층간소음 없는 전신 칼로리 소모 운동',
-          '에어팟 맥스 실버 1년 착용 솔직 리뷰 - 음질, 무게, 노이즈캔슬링',
-          '직장인 자취러 일주일 반찬 만들기 - 식비 50% 절약하는 밀프렙 방법',
-          '미니멀 라이프 비우기 실천 - 가구 배치 변경 및 안 입는 옷 정리 정리',
-          '업무 생산성 향상을 위한 나만의 만능 노션(Notion) 템플릿 제작법'
-        ]
-      }
-    };
+      const fallbackThemes = {
+        tech: {
+          title: `IT/테크 전문 ${blogId}의 테크하우스`,
+          desc: '최신 디바이스 리뷰, 프론트엔드 최적화 및 인공지능 트렌드 가이드',
+          categories: ['IT/테크', '디지털 가전', '인공지능', '프로그래밍'],
+          posts: [
+            'M4 칩 탑재 맥북 프로 사용기 - 성능과 배터리 타임 혁신적 개선',
+            '아이폰 17 울트라 핵심 루머 총정리 - 슬림 폼팩터의 등장 배경',
+            'Gemini Nano 온디바이스 AI 활용법 및 개발자 최적화 가이드',
+            'React 19에서 변경된 핵심 패러다임과 컴포넌트 실사용 후기',
+            '초보 개발자를 위한 Git & GitHub 브랜치 관리 및 충돌 방지 꿀팁',
+            '쿠팡플레이 4K 스트리밍 화질 깨짐 현상 원인 및 해결 노하우',
+            'Windows 11 신형 프리뷰 탑재 Copilot 신기능 직접 다뤄보니',
+            '웹 렌더링 성능 가속화 기법 - 레이지 로딩과 이미지 압축 리포트',
+            '키크론 Q1 Max 풀알루미늄 폼가스켓 키보드 매력과 타이핑 타건 후기',
+            '공식 OpenAI API 연동 크롬 확장 프로그램 제작 튜토리얼 A to Z'
+          ]
+        },
+        beauty: {
+          title: `${blogId}의 뷰티풀 스타일 라이프`,
+          desc: '메이크업 추천, 톤별 퍼스널 코디 및 감성 브랜드 내돈내산 가이드',
+          categories: ['뷰티/코스메틱', '데일리 룩북', '헤어 레시피', '라이프스타일'],
+          posts: [
+            '봄 웜톤 찰떡 신상 벨벳 틴트 5종 밀착 발색 비교 리뷰',
+            '건조한 환절기 피부 속건조 완벽 케어 히알루론산 크림 내돈내산 추천',
+            '올리브영 세일 꿀템 - 유튜버 추천 숨겨진 인생템 7가지 상세 분석',
+            '2026 아메카지 스타일 룩북 - 봄가을 남녀공용 아우터 스타일 코디',
+            '얼굴형 보정 단발 태슬컷 3개월 유지 관리법 및 드라이 요령',
+            '샤넬 보이백 미디움 클래식 캐주얼 데일리 코디 연출법 3가지',
+            '민감성 피부를 위한 아누아 어성초 수분 토너 진정 솔직 후기',
+            '눈 시림 없는 백탁 무자극 촉촉한 선크림 브랜드 전격 분석',
+            '성수동 이색 편집숍 가구점 투어 - 주말 인테리어 소품 쇼핑 리스트',
+            '노화 방지를 위한 레티놀 크림 함량별 입문 사용 규칙 및 주의사항'
+          ]
+        },
+        food: {
+          title: `${blogId}의 미식 레이더 & 여행 지도`,
+          desc: '골목식당 리얼 맛집 리뷰, 감성 오션뷰 카페 정보 및 주말 여행지 추천',
+          categories: ['맛집 탐방', '카페 투어', '국내 여행', '글램핑 요리'],
+          posts: [
+            '성수동 예약 필수 뇨끼 맛집 - 이탈리안 빈티지 생면 파스타 후기',
+            '속초 동해바다 한눈에 들어오는 오션뷰 베이커리 감성 카페 지도',
+            '종로 을지로 3가 골목 노포 탐방 - 연탄 돼지갈비와 감자탕의 정취',
+            '에스프레소 초보자용 가이드 - 피에노, 콘파냐, 로마노 맛 차이 비교',
+            '글램핑 캠핑 그리들 삼겹살 김치 치즈 볶음밥 황금 레시피',
+            '강릉 중앙시장 필수 먹거리 투어 - 오징어순대부터 아이스크림 호떡까지',
+            '제주도 조용한 동쪽 구좌읍 감성 독채 독특한 포토존 내돈내산 후기',
+            '홈베이킹 성공 공식 - 노오븐 초간단 촉촉 바스크 치즈케이크 만들기',
+            '부산 영도 흰여울문화마을 탁 트인 바다 전망 골목 산책 로드맵',
+            '여의도 더현대 서울 웨이팅 줄이기 비법과 디저트 핫플 총정리'
+          ]
+        },
+        general: {
+          title: `${blogId}의 일상다반사 아카이브`,
+          desc: '독서 에세이, 소소한 재테크 정보 및 건강관리 홈트레이닝 기록',
+          categories: ['일상/생각', '도서 리뷰', '앱테크/재테크', '웰니스/운동'],
+          posts: [
+            '도서 리뷰 - 김호연 소설 속 따뜻한 시선과 위로의 서평 후기',
+            '소소한 부업 가이드 - 3주 동안 5만 원 캐시 모은 만보기 앱 분석',
+            '주간 일기 - 주말 선유도 공원 피크닉과 홈베이킹 스콘 일지',
+            '청년 적금 금리 비교 추천 - 최고 연 6% 우대이율 통장 개설 가이드',
+            '거북목 교정 밴드 1개월 사용 후기 - 뻐근한 허리 통증 극복 과정',
+            '실내 유산소 홈트 루틴 - 아파트 층간소음 없는 전신 칼로리 소모 운동',
+            '에어팟 맥스 실버 1년 착용 솔직 리뷰 - 음질, 무게, 노이즈캔슬링',
+            '직장인 자취러 일주일 반찬 만들기 - 식비 50% 절약하는 밀프렙 방법',
+            '미니멀 라이프 비우기 실천 - 가구 배치 변경 및 안 입는 옷 정리 정리',
+            '업무 생산성 향상을 위한 나만의 만능 노션(Notion) 템플릿 제작법'
+          ]
+        }
+      };
 
-    const selectedTheme = fallbackThemes[theme];
-    blogTitle = selectedTheme.title;
-    blogDescription = selectedTheme.desc;
+      const selectedTheme = fallbackThemes[theme];
+      blogTitle = selectedTheme.title;
+      blogDescription = selectedTheme.desc;
 
-    const now = Date.now();
-    selectedTheme.posts.forEach((title, idx) => {
-      const daysAgo = idx * 3 + Math.floor(idx / 2);
-      const postDate = new Date(now - daysAgo * 24 * 60 * 60 * 1000);
-      const link = `https://blog.naver.com/${blogId}/${223456789000 + idx}`;
-      const logNo = String(223456789000 + idx);
-      const category = selectedTheme.categories[idx % selectedTheme.categories.length];
-      const description = `안녕하세요! 오늘 공유해 드릴 주제는 바로 "${title}" 입니다. 네이버 검색 노출 로직을 극대화하고 독자분들께 가치 높은 정보를 드리기 위해 핵심 요점 위주로 깔끔하게 정리했습니다. 재미있게 읽어주시고 유익하셨다면 공감 클릭 및 댓글 피드백 부탁드립니다!`;
+      const now = Date.now();
+      selectedTheme.posts.forEach((title, idx) => {
+        const daysAgo = idx * 3 + Math.floor(idx / 2);
+        const postDate = new Date(now - daysAgo * 24 * 60 * 60 * 1000);
+        const link = `https://blog.naver.com/${blogId}/${223456789000 + idx}`;
+        const logNo = String(223456789000 + idx);
+        const category = selectedTheme.categories[idx % selectedTheme.categories.length];
+        const description = `안녕하세요! 오늘 공유해 드릴 주제는 바로 "${title}" 입니다. 네이버 검색 노출 로직을 극대화하고 독자분들께 가치 높은 정보를 드리기 위해 핵심 요점 위주로 깔끔하게 정리했습니다. 재미있게 읽어주시고 유익하셨다면 공감 클릭 및 댓글 피드백 부탁드립니다!`;
 
-      parsedPosts.push({
-        title,
-        link,
-        logNo,
-        description,
-        pubDate: postDate.toUTCString(),
-        addDateMs: postDate.getTime(),
-        category
+        parsedPosts.push({
+          title,
+          link,
+          logNo,
+          description,
+          pubDate: postDate.toUTCString(),
+          addDateMs: postDate.getTime(),
+          category
+        });
       });
-    });
     }
   }
 
@@ -3629,7 +3629,7 @@ app.get('/api/naver-blog-analyze', async (req, res) => {
   const engagementScore = Math.min(100, Math.max(35, Math.round((engagementIndex / 5.0) * 100)));
   const stayScore = Math.min(100, Math.max(30, Math.round((avgStayTime / 210) * 100)));
   const activityScore = isFallback ? 80 : 96; // 실시간 수집 성공 시 가산
-  
+
   const blogHash = getHash(blogTitle + blogId);
   const seoScore = 78 + (blogHash % 19); // 78 ~ 96점
 
@@ -3754,7 +3754,7 @@ async function extractJwSources(targetUrl, depth = 0, visited = new Set()) {
               const isM3u8 = matchedUrl.toLowerCase().includes('.m3u8');
               const isMpd = matchedUrl.toLowerCase().includes('.mpd');
               const ext = isM3u8 ? 'm3u8' : (isMpd ? 'mpd' : 'mp4');
-              
+
               const labelMatch = blockStr.match(/(?:label|quality)\s*:\s*["']([^"']+)["']/i);
               const label = labelMatch ? labelMatch[1] : (isM3u8 ? 'Auto (HLS)' : 'Direct Video');
 
@@ -3766,7 +3766,7 @@ async function extractJwSources(targetUrl, depth = 0, visited = new Set()) {
                   label
                 });
               }
-            } catch (e) {}
+            } catch (e) { }
           }
         }
       }
@@ -3779,22 +3779,22 @@ async function extractJwSources(targetUrl, depth = 0, visited = new Set()) {
         try {
           matchedUrl = new URL(matchedUrl, targetUrl).href;
           if (sources.some(s => s.url === matchedUrl)) continue; // Already added with correct label
-          
+
           const isM3u8 = matchedUrl.toLowerCase().includes('.m3u8');
           const isMpd = matchedUrl.toLowerCase().includes('.mpd');
-          
+
           // For standalone, look in a small window ONLY if there's a label nearby
           const vicinity = scriptContent.substring(Math.max(0, match.index - 50), Math.min(scriptContent.length, match.index + 100));
           const labelMatch = vicinity.match(/(?:label|quality)\s*:\s*["']([^"']+)["']/i);
           const label = labelMatch ? labelMatch[1] : (isM3u8 ? 'Auto (HLS)' : (isMpd ? 'Auto (DASH)' : 'Direct Video'));
-          
+
           sources.push({
             url: matchedUrl,
             type: isM3u8 ? 'HLS (M3U8)' : (isMpd ? 'DASH (MPD)' : 'MP4/Direct'),
             ext: isM3u8 ? 'm3u8' : (isMpd ? 'mpd' : 'mp4'),
             label
           });
-        } catch (e) {}
+        } catch (e) { }
       }
     });
 
@@ -3817,7 +3817,7 @@ async function extractJwSources(targetUrl, depth = 0, visited = new Set()) {
               label
             });
           }
-        } catch (e) {}
+        } catch (e) { }
       }
     });
 
@@ -3831,7 +3831,7 @@ async function extractJwSources(targetUrl, depth = 0, visited = new Set()) {
           if (resolvedSrc.startsWith('http://') || resolvedSrc.startsWith('https://')) {
             iframes.push(resolvedSrc);
           }
-        } catch (e) {}
+        } catch (e) { }
       }
     });
 
@@ -3912,7 +3912,7 @@ app.get('/api/jw-download/stream', async (req, res) => {
       if (baseName && baseName.includes('.')) {
         filename = baseName;
       }
-    } catch (e) {}
+    } catch (e) { }
 
     res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(filename)}"`);
     response.data.pipe(res);
@@ -3958,7 +3958,7 @@ app.post('/api/jw-download/hls-start', async (req, res) => {
         progress: 0
       });
       if (fs.existsSync(destPath)) {
-        try { fs.unlinkSync(destPath); } catch (e) {}
+        try { fs.unlinkSync(destPath); } catch (e) { }
       }
     } else {
       console.log(`[JW-Downloader] ffmpeg completed for ${taskId}`);
@@ -3990,7 +3990,7 @@ app.get('/api/jw-download/hls-status', (req, res) => {
     try {
       const stats = fs.statSync(task.destPath);
       currentSize = stats.size;
-    } catch (e) {}
+    } catch (e) { }
   }
 
   res.json({
@@ -4045,6 +4045,7 @@ const APP_METADATA = {
   'food-nutrition': { name: '음식 분석', icon: 'fa-solid fa-camera-retro', link: './food-nutrition/index.html' },
   'emoticon-maker': { name: '이모티콘', icon: 'fa-solid fa-face-smile-wink', link: './emoticon-maker/index.html' },
   'billiards-3d': { name: '당구 3D', icon: 'fa-solid fa-circle-dot', link: './billiards-3d/index.html' },
+  'kanoodle-3d': { name: '카누들 3D', icon: 'fa-solid fa-cubes', link: './kanoodle-3d/index.html' },
   'assembly': { name: '국회의원', icon: 'fa-solid fa-building-columns', link: './assembly/index.html' },
   'bio-medical-trends': { name: '의학 논문', icon: 'fa-solid fa-dna', link: './bio-medical-trends/index.html' },
   'stock-trends': { name: '주식 동향', icon: 'fa-solid fa-arrow-trend-up', link: './stock-trends/index.html' },
@@ -4091,7 +4092,7 @@ if (fs.existsSync(configFilePath)) {
 } else {
   try {
     fs.writeFileSync(configFilePath, JSON.stringify(appConfig, null, 2), 'utf8');
-  } catch (e) {}
+  } catch (e) { }
 }
 
 // Password hashing helper
@@ -4108,7 +4109,7 @@ function requireAdmin(req, res, next) {
   if (token && token.startsWith('Bearer ')) {
     token = token.substring(7);
   }
-  
+
   if (!token && req.headers.cookie) {
     const match = req.headers.cookie.match(/admin_session=([^;]+)/);
     if (match) token = match[1];
@@ -4243,14 +4244,14 @@ async function fetchYoutubeMetadata(videoId) {
         'Accept-Language': 'ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7'
       }
     });
-    
+
     const html = response.data;
     const titleMatch = html.match(/<meta name="title" content="([^"]+)"/);
     const title = titleMatch ? titleMatch[1] : '제목 없음';
-    
+
     const descMatch = html.match(/<meta name="description" content="([^"]+)"/);
     const description = descMatch ? descMatch[1] : '설명 없음';
-    
+
     return { title, description };
   } catch (error) {
     console.error('[YT-Blog] 메타데이터 파싱 실패:', error.message);
@@ -4273,7 +4274,7 @@ app.get('/api/transcript', async (req, res) => {
     console.log(`[YT-Blog] 자막 요청 비디오 ID: ${videoId}`);
     const transcriptList = await YoutubeTranscript.fetchTranscript(videoId);
     const fullText = transcriptList.map(t => t.text).join(' ');
-    
+
     res.json({
       success: true,
       videoId,
@@ -4303,8 +4304,8 @@ app.post('/api/summarize', async (req, res) => {
 
   const activeApiKey = apiKey || process.env.GEMINI_API_KEY;
   if (!activeApiKey) {
-    return res.status(400).json({ 
-      error: 'Gemini API Key가 누락되었습니다. 설정에서 API Key를 입력해주시거나 서버 측 환경 설정을 완료해주세요.' 
+    return res.status(400).json({
+      error: 'Gemini API Key가 누락되었습니다. 설정에서 API Key를 입력해주시거나 서버 측 환경 설정을 완료해주세요.'
     });
   }
 
@@ -4365,18 +4366,18 @@ ${text}
     for (const modelName of modelsToTry) {
       try {
         console.log(`[YT-Blog] 모델 ${modelName} 호출 시도 중...`);
-        const model = genAI.getGenerativeModel({ 
+        const model = genAI.getGenerativeModel({
           model: modelName,
           generationConfig: {
             responseMimeType: "application/json"
           }
         });
-        
+
         const result = await model.generateContent(defaultPrompt);
         const responseText = result.response.text();
         parsedData = JSON.parse(responseText);
         console.log(`[YT-Blog] 모델 ${modelName} 호출 요약 성공!`);
-        break; 
+        break;
       } catch (err) {
         console.warn(`[YT-Blog] 모델 ${modelName} 호출 실패:`, err.message);
         lastError = err;
@@ -4390,9 +4391,9 @@ ${text}
     res.json(parsedData);
   } catch (error) {
     console.error('[YT-Blog] Gemini 호출 중 최종 에러:', error);
-    res.status(500).json({ 
-      error: 'Gemini 요약 생성 중 서버 오류가 발생했습니다.', 
-      details: error.message 
+    res.status(500).json({
+      error: 'Gemini 요약 생성 중 서버 오류가 발생했습니다.',
+      details: error.message
     });
   }
 });
