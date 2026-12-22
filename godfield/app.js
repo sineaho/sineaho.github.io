@@ -1647,7 +1647,7 @@ const Game = {
     const activePlayer = this.players[this.activePlayerIndex];
     
     if (this.state === 'COMBAT_DEFENSE') {
-      turnTxt.textContent = "방어 진행 중";
+      if (turnTxt) turnTxt.textContent = "방어 진행 중";
       document.getElementById('defense-overlay').classList.remove('hidden');
       document.getElementById('center-idle-txt').classList.add('hidden');
       
@@ -1660,7 +1660,7 @@ const Game = {
       const selectedDefensePower = this.getSelectedCards(0).reduce((sum, c) => sum + (c.type === 'defense' ? c.value : 0), 0);
       document.getElementById('def-registered-val').textContent = selectedDefensePower;
     } else {
-      turnTxt.textContent = `${activePlayer.name}의 행동 차례`;
+      if (turnTxt) turnTxt.textContent = `${activePlayer.name}의 행동 차례`;
     }
 
     // 2. Render Hand shelf for user

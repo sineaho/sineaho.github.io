@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineAHO 전체 앱 전수 점검 및 오류 수정 리포트</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(17, 24, 39, 0.82);
+      --border: rgba(255, 255, 255, 0.09);
+      --primary: #38bdf8;
+      --accent: #a855f7;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      padding: 28px 20px 60px;
+      line-height: 1.6;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.12) 0%, transparent 40%);
+    }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+    .panel {
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .title-group h1 {
+      font-size: 24px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .title-group h1 i { color: var(--primary); }
+    .title-group p { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .badge-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+    .btn-home {
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: 0.2s;
+    }
+    .btn-home:hover { background: rgba(56, 189, 248, 0.2); border-color: var(--primary); }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+    .kpi-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .kpi-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .icon-blue { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+    .icon-green { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+    .icon-amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+    .icon-purple { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 24px; font-weight: 800; line-height: 1.2; }
+
+    /* Charts Row */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+    .section-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chart-box { position: relative; height: 240px; width: 100%; }
+
+    /* Fixed Bugs Cards */
+    .fixes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+    .fix-card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fix-header { display: flex; justify-content: space-between; align-items: center; }
+    .fix-app { font-weight: 700; font-size: 15px; color: #fde68a; }
+    .fix-badge {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+      background: rgba(16, 185, 129, 0.2); color: #34d399;
+    }
+    .fix-file { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #38bdf8; }
+    .fix-desc { font-size: 13px; color: #cbd5e1; }
+    .fix-sol { font-size: 12.5px; color: #86efac; background: rgba(16, 185, 129, 0.08); padding: 8px 10px; border-radius: 8px; }
+
+    /* Table Toolbar & Table */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .search-input {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      color: #fff;
+      font-size: 13.5px;
+      min-width: 260px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .filter-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .table-wrap { overflow-x: auto; max-height: 540px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+    th {
+      position: sticky; top: 0; background: #0f172a; color: var(--muted);
+      font-weight: 700; cursor: pointer; user-select: none; z-index: 2;
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.03); }
+    .status-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    }
+    .tag-ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .tag-fixed { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .cat-tag {
+      padding: 2px 8px; border-radius: 6px; font-size: 11.5px;
+      background: rgba(168, 85, 247, 0.14); color: #d8b4fe;
+    }
+    .api-chip {
+      display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+      background: rgba(56, 189, 248, 0.12); color: #7dd3fc; padding: 2px 6px; border-radius: 4px; margin: 1px;
+    }
+    .btn-launch {
+      text-decoration: none; font-size: 12px; font-weight: 600; color: #38bdf8;
+      padding: 4px 10px; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 6px;
+    }
+    .btn-launch:hover { background: rgba(56, 189, 248, 0.2); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="panel">
+      <div class="title-group">
+        <h1><i class="fa-solid fa-shield-check"></i> CineAHO 전체 앱 전수 점검 및 오류 수정 리포트</h1>
+        <p>점검 일시: <strong id="audit-time">2026-12-22</strong> · 대상: CineAHO 통합 포털 내 전체 76개 웹 애플리케이션 + 루트 코어(app.js, server.js, _worker.js)</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge-pill"><i class="fa-solid fa-circle-check"></i> 최종 오류 0건 · 100% 정상 통과</span>
+        <a href="./index.html" class="btn-home"><i class="fa-solid fa-house"></i> 포털 홈</a>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon icon-blue"><i class="fa-solid fa-cubes"></i></div>
+        <div><div class="kpi-label">총 점검 앱 수</div><div class="kpi-val" id="kpi-total">76개</div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon icon-green"><i class="fa-solid fa-check-double"></i></div>
+        <div><div class="kpi-label">최종 정상 통과</div><div class="kpi-val" id="kpi-ok">76개 (100%)</div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon icon-amber"><i class="fa-solid fa-wrench"></i></div>
+        <div><div class="kpi-label">발견 및 수정 완료</div><div class="kpi-val" id="kpi-fixed">2건</div></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon icon-purple"><i class="fa-solid fa-link"></i></div>
+        <div><div class="kpi-label">깨진 리소스 · API 불일치</div><div class="kpi-val">0건</div></div>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section class="charts-grid">
+      <div class="panel">
+        <h2 class="section-title"><i class="fa-solid fa-chart-pie text-primary"></i> 점검 결과 분포</h2>
+        <div class="chart-box"><canvas id="statusChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h2 class="section-title"><i class="fa-solid fa-chart-bar text-accent"></i> 카테고리별 앱 구성 현황</h2>
+        <div class="chart-box"><canvas id="categoryChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Fixed Issues Detail -->
+    <section class="panel">
+      <h2 class="section-title"><i class="fa-solid fa-bug-slash" style="color:#fbbf24;"></i> 이번 점검에서 발견 및 수정한 오류 내역 (2건)</h2>
+      <div class="fixes-grid" id="fixes-grid"></div>
+    </section>
+
+    <!-- Interactive App Table -->
+    <section class="panel">
+      <div class="toolbar">
+        <h2 class="section-title" style="margin-bottom:0;"><i class="fa-solid fa-list-check"></i> 전체 76개 앱 상세 점검 목록 (<span id="visible-count">76</span>)</h2>
+        <input type="text" id="search-input" class="search-input" placeholder="앱 ID, 이름, 카테고리, API 경로 검색...">
+        <div class="filter-pills" id="filter-pills">
+          <button class="filter-btn active" data-filter="all">전체</button>
+          <button class="filter-btn" data-filter="fixed">수정 완료 (2)</button>
+          <button class="filter-btn" data-filter="api">API 연동 앱</button>
+          <button class="filter-btn" data-filter="game">게임 · 3D</button>
+          <button class="filter-btn" data-filter="ai">AI · 분석</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-sort="app">앱 ID ↕</th>
+              <th data-sort="title">앱 이름 ↕</th>
+              <th data-sort="category">분류 ↕</th>
+              <th data-sort="jsCount">JS 파일 ↕</th>
+              <th>연동 API</th>
+              <th data-sort="auditState">점검 상태 ↕</th>
+              <th>실행</th>
+            </tr>
+          </thead>
+          <tbody id="audit-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const AUDIT_APPS = [{"app":"2048","title":"CineAHO 2048 - 숫자 타일 합치기 퍼즐","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"adhd-test","title":"종합 ADHD 인지 검사기 (ADHD Cognitive Test) - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"건강 / 테스트","fixedInfo":null,"auditState":"ok"},{"app":"admin","title":"CineAHO 관리자 대시보드 - App Status Admin","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/admin/check-setup","/api/admin/setup","/api/admin/login","/api/admin/apps-list","/api/apps/status","/api/admin/change-password"],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"ai-rss-news","title":"AI Tech News RSS Feeds Dashboard - CineAHO","jsCount":2,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"ai-video-generator","title":"AI 영상 제작기 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"apple","title":"사과게임+ (Apple Game+) - 무료 온라인 퍼즐 게임","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"arkanoid","title":"CineAHO 알카노이드 - 50스테이지 벽돌깨기","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/visits"],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"assembly","title":"CineAHO 국회의원 정보 검색","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"battleship-3d","title":"3D 배틀쉽 온라인 (Battleship 3D Online) - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/battleship/lobbies","/api/battleship/create-room","/api/battleship/join-room","/api/battleship/chat","/api/battleship/exit","/api/battleship/place-ships","/api/battleship/shoot"],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"billiards-3d","title":"당구3D - 프리미엄 3D 당구 시뮬레이터","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"bio-medical-trends","title":"바이오·의학 논문 트렌드 분석기 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/bio-trends","/api/visits"],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"blackjack","title":"블랙잭 3D – CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"blood-pressure","title":"혈압 단계 확인기 및 위험도 계산기 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"건강 / 테스트","fixedInfo":null,"auditState":"ok"},{"app":"bmi","title":"CineAHO BMI 비만도 계산기 Pro - 체질량지수 분석","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"건강 / 테스트","fixedInfo":null,"auditState":"ok"},{"app":"bmr","title":"CineAHO BMR/TDEE 계산기 Pro - 기초대사량 및 하루 소비 칼로리 분석","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"건강 / 테스트","fixedInfo":null,"auditState":"ok"},{"app":"calculator","title":"CineAHO 궁극의 계산기 프로 울티메이트","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"catan-3d","title":"3D 카탄 보드게임 (Catan 3D) - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"checklist","title":"체크리스트 정보 관리기","jsCount":0,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"child-height","title":"CineAHO 아이 예상 키 계산기 - 자녀 미래 키 예측","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"건강 / 테스트","fixedInfo":null,"auditState":"ok"},{"app":"emoticon-maker","title":"AI 이모티콘 메이커 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"exercise-calories","title":"CineAHO 운동 칼로리 소모 계산기 - 운동 시간별 칼로리 계산","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"건강 / 테스트","fixedInfo":null,"auditState":"ok"},{"app":"food-nutrition","title":"CineAHO 음식 사진 영양성분 분석기 - 푸드 AI 스캐너 & 일일 권장 섭취량 계산","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"galaga","title":"스페이스 워리어 - 갤러그 아케이드 슈팅","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"game-news","title":"CineAHO Game News & Free Games Aggregator","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"godfield","title":"CineAHO 갓 필드 (God Field) - 온라인 예언자 카드 배틀","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":{"severity":"Medium (Null Reference)","file":"godfield/app.js:1650, 1663","issue":"HTML에 존재하지 않는 #turn-txt 요소에 null 체크 없이 .textContent 대입 시 방어 턴 진입 시 TypeError 발생 위험","fix":"if (turnTxt) null 가드를 추가하여 안전하게 상태 업데이트하도록 수정"},"auditState":"fixed"},{"app":"hidden-object","title":"CineAHO 숨은 그림찾기 Pro - Hidden Object Search","jsCount":2,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"horse-racing","title":"CineAHO 달려라 빨간말 - 코인 내기 경마","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"janggi","title":"CineAHO 천하제일 장기 대국실","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"json-converter","title":"CineAHO JSON & CSV/TSV 변환기 - 테이블 시각화 및 양방향 포맷 변환","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"jw-downloader","title":"JW Player 동영상 다운로더","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/jw-download/extract","/api/jw-download/hls-start"],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"k-wais-test","title":"K-WAIS-IV 성인 지능검사 및 인지능력 진단기 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"kanoodle-3d","title":"카누들 3D - 3D 입체 두뇌 퍼즐","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"kosis","title":"CineAHO KOSIS 실시간 물가 통계","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"lotto","title":"CineAHO 로또 번호 생성기 Pro","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":{"severity":"Critical (SyntaxError)","file":"lotto/app.js:263","issue":"작은따옴표 문자열 내부에 이스케이프되지 않은 아포스트로피(\"CineAHO's\")가 포함되어 스크립트 전체 로딩이 중단됨","fix":"큰따옴표(\") 문자열로 변경하여 구문 오류 해결 및 node --check 통과"},"auditState":"fixed"},{"app":"ludus-coriovalli","title":"3D 루두스 코리오발리 (Ludus Coriovalli 3D) - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"macros","title":"CineAHO 영양소(탄단지) 비율 계산기 Pro","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"건강 / 테스트","fixedInfo":null,"auditState":"ok"},{"app":"marble","title":"구슬 룰렛 시뮬레이터 Pro - 무료 온라인 구슬 레이스","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"memory-game","title":"3D 카드 매칭 – 메모리 마스터","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"minesweeper","title":"CineAHO 지뢰 찾기 Pro - Minesweeper Pro","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"monitor","title":"모니터 불량화소 검사기 Pro - 무료 온라인 디스플레이 테스터","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"naver-blog-evaluator","title":"네이버 블로그 종합 평가 및 통계 분석기 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"naver-seo","title":"네이버 블로그 SEO 분석기 & 실시간 편집기","jsCount":2,"inPortalHtml":true,"apiCalls":["/api/analyze"],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"neuro-game","title":"뉴로 리플렉스 3D – 반응속도 테스트","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"omok","title":"CineAHO 클래식 오목 대국실","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"pdf","title":"PDF 병합/분할 도구 Pro - 무료 온라인 PDF 편집기","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"pinball-3d","title":"3D 핀볼 아케이드 (Pinball 3D) - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"print","title":"CineAHO 웹 프린트 편집기 Pro - Cineaho's WebPrint","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"qrcode","title":"QR코드 생성기 Pro - 프리미엄 커스텀 메이커","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"quant-simulator","title":"퀀트 투자 시뮬레이터 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"quoridor","title":"3D 쿼리도 (Quoridor 3D) - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"restaurant-finder","title":"맛집 탐색기 - CineAHO Restaurant Finder","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/restaurant/status","/api/visits"],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"saju","title":"CineAHO 사주팔자 운세 분석 - AI 명리학 상담","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"shopping-analyzer","title":"쿠팡·네이버쇼핑 인기 순위 및 가격 분석기","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/visits"],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"slug-shooter","title":"CineAHO 슬러그 슈터 - 횡스크롤 런앤건","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/visits"],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"spot-difference","title":"CineAHO 틀린그림 찾기 Pro - Spot the Difference","jsCount":2,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"stock-analyzer","title":"글로벌 주식 AI 투자 등급 진단기 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"stock-trends","title":"CineAHO 주식 동향 트렌드 조사 - 실시간 시장 분석 및 등락 순위","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/stock/history"],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"sudoku","title":"스도쿠 Pro - 상용급 퍼즐 엔진","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"supplement-trends","title":"CineAHO 건강보조식품 트렌드 분석기 (Health Supplement Trends)","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"tarot","title":"CineAHO 타로카드 무료 점술 및 해석","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"tetris","title":"전설의 퍼즐 게임 - LEGENDARY BLOCK","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"thr","title":"CineAHO 목표 심박수(THR) 계산기 Pro - 카르보넨 공식","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"tistory-poster","title":"티스토리 자동 발행기 (Tistory Auto-Poster) - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/tistory/token","/api/tistory/post"],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"toeic","title":"CineAHO 토익 단어 학습 앱 Pro","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"trend","title":"CineAHO Keyword & Trend Analysis Solution","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"vampire-survivors","title":"비행기 서바이벌 슈터 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"video-extractor","title":"CineAHO 비디오 GIF/WebP 추출기 - Video to GIF & WebP Converter","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/video/extract"],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"water-intake","title":"일일 권장 수분 섭취량 계산기 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"건강 / 테스트","fixedInfo":null,"auditState":"ok"},{"app":"watermelon","title":"CineAHO 수박게임 - 과일 합성 퍼즐","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/visits"],"issues":[],"warnings":[],"status":"ok","category":"웹 게임","fixedInfo":null,"auditState":"ok"},{"app":"whr","title":"CineAHO 복부비만도(WHR) 계산기 Pro - 내장지방 위험 분석","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"건강 / 테스트","fixedInfo":null,"auditState":"ok"},{"app":"wordpress-poster","title":"워드프레스 자동 발행기 (WordPress Auto-Poster) - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":["/api/wordpress/connect","/api/wordpress/post"],"issues":[],"warnings":[],"status":"ok","category":"유틸리티/기타","fixedInfo":null,"auditState":"ok"},{"app":"yacht-dice","title":"야추 다이스 3D - 프리미엄 3D 보드게임","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"3D / 보드게임","fixedInfo":null,"auditState":"ok"},{"app":"youtube-blog","title":"Youtube-Blog Linker - AI 유튜브 요약 & 블로그 자동화","jsCount":0,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"youtube-hub","title":"YouTube 채널 분석 & 크리에이터 도구 허브 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"youtube-miner","title":"YouTube 떡상 소재 채굴기 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"},{"app":"youtube-search","title":"YouTube 검색 대시보드 - CineAHO","jsCount":1,"inPortalHtml":true,"apiCalls":[],"issues":[],"warnings":[],"status":"ok","category":"AI / 데이터 분석","fixedInfo":null,"auditState":"ok"}];
+
+    let activeFilter = 'all';
+    let searchQuery = '';
+    let sortKey = 'app';
+    let sortAsc = true;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderFixes();
+      renderCharts();
+      renderTable();
+      bindEvents();
+    });
+
+    function renderFixes() {
+      const container = document.getElementById('fixes-grid');
+      const fixedApps = AUDIT_APPS.filter(a => a.fixedInfo);
+      container.innerHTML = fixedApps.map(a => `
+        <div class="fix-card">
+          <div class="fix-header">
+            <span class="fix-app"><i class="fa-solid fa-triangle-exclamation"></i> ${a.app} (${a.title})</span>
+            <span class="fix-badge">수정 및 검증 완료</span>
+          </div>
+          <div class="fix-file">파일: ${a.fixedInfo.file} · 유형: ${a.fixedInfo.severity}</div>
+          <div class="fix-desc"><strong>원인:</strong> ${a.fixedInfo.issue}</div>
+          <div class="fix-sol"><strong>조치:</strong> ${a.fixedInfo.fix}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderCharts() {
+      const fixedCount = AUDIT_APPS.filter(a => a.auditState === 'fixed').length;
+      const cleanCount = AUDIT_APPS.length - fixedCount;
+
+      new Chart(document.getElementById('statusChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['이상 없음 (Clean)', '오류 수정 완료 (Fixed)'],
+          datasets: [{
+            data: [cleanCount, fixedCount],
+            backgroundColor: ['#10b981', '#f59e0b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1' } } }
+        }
+      });
+
+      const catCounts = {};
+      AUDIT_APPS.forEach(a => { catCounts[a.category] = (catCounts[a.category] || 0) + 1; });
+      new Chart(document.getElementById('categoryChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: Object.keys(catCounts),
+          datasets: [{
+            label: '앱 개수',
+            data: Object.values(catCounts),
+            backgroundColor: ['#38bdf8', '#a855f7', '#10b981', '#f59e0b', '#ec4899'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      let filtered = AUDIT_APPS.filter(a => {
+        if (activeFilter === 'fixed' && a.auditState !== 'fixed') return false;
+        if (activeFilter === 'api' && a.apiCalls.length === 0) return false;
+        if (activeFilter === 'game' && !a.category.includes('게임')) return false;
+        if (activeFilter === 'ai' && !a.category.includes('AI')) return false;
+
+        if (searchQuery) {
+          const hay = (a.app + ' ' + a.title + ' ' + a.category + ' ' + a.apiCalls.join(' ')).toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        const va = a[sortKey], vb = b[sortKey];
+        if (va < vb) return sortAsc ? -1 : 1;
+        if (va > vb) return sortAsc ? 1 : -1;
+        return 0;
+      });
+
+      document.getElementById('visible-count').textContent = filtered.length;
+      const tbody = document.getElementById('audit-table-body');
+      tbody.innerHTML = filtered.map(a => `
+        <tr>
+          <td><strong>${a.app}</strong></td>
+          <td>${a.title}</td>
+          <td><span class="cat-tag">${a.category}</span></td>
+          <td>${a.jsCount}개</td>
+          <td>${a.apiCalls.length > 0 ? a.apiCalls.map(c => `<span class="api-chip">${c}</span>`).join('') : '<span style="color:#64748b;">정적/자립형</span>'}</td>
+          <td>${a.auditState === 'fixed'
+            ? '<span class="status-tag tag-fixed"><i class="fa-solid fa-wrench"></i> 수정 완료</span>'
+            : '<span class="status-tag tag-ok"><i class="fa-solid fa-check"></i> 정상</span>'}</td>
+          <td><a class="btn-launch" href="./${a.app}/index.html" target="_blank">열기</a></td>
+        </tr>
+      `).join('');
+    }
+
+    function bindEvents() {
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        renderTable();
+      });
+
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeFilter = btn.dataset.filter;
+          renderTable();
+        });
+      });
+
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const k = th.dataset.sort;
+          if (sortKey === k) sortAsc = !sortAsc;
+          else { sortKey = k; sortAsc = true; }
+          renderTable();
+        });
+      });
+    }
+  </script>
+</body>
+</html>
