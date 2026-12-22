@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500">
+  <defs>
+    <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="60%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#0c4a6e"/>
+    </linearGradient>
+  </defs>
+  <rect width="500" height="500" fill="url(#oceanGrad)"/>
+  <!-- Light rays -->
+  <polygon points="80,0 160,0 240,360 120,360" fill="#7dd3fc" opacity="0.12"/>
+  <polygon points="280,0 380,0 440,380 310,380" fill="#7dd3fc" opacity="0.1"/>
+  <!-- Sand floor -->
+  <path d="M0 410 Q150 380 300 415 T500 400 L500 500 L0 500 Z" fill="#eab308" opacity="0.85"/>
+  <!-- Coral Reefs -->
+  <path d="M50 430 Q40 340 70 310 Q80 350 90 320 Q110 360 100 430 Z" fill="#f43f5e"/>
+  <path d="M390 420 Q375 330 405 290 Q425 340 440 310 Q460 360 445 420 Z" fill="#fb7185"/>
+  <path d="M180 435 Q175 370 195 350 Q215 385 220 435 Z" fill="#a855f7"/>
+  <!-- Seaweed -->
+  <path d="M140 440 Q125 360 145 290 Q160 360 155 440 Z" fill="#10b981"/>
+  <path d="M330 435 Q315 350 335 270 Q350 350 345 435 Z" fill="#059669"/>
+  <!-- Bubbles -->
+  <g fill="#bae6fd" opacity="0.55">
+    <circle cx="150" cy="220" r="8"/><circle cx="165" cy="175" r="5"/><circle cx="145" cy="135" r="10"/>
+    <circle cx="345" cy="200" r="7"/><circle cx="360" cy="150" r="11"/><circle cx="335" cy="100" r="6"/>
+  </g>
+  <!-- Tropical Fish -->
+  <g transform="translate(240, 180)">
+    <ellipse cx="0" cy="0" rx="34" ry="20" fill="#fb923c"/>
+    <polygon points="30,0 50,-14 50,14" fill="#f97316"/>
+    <circle cx="-18" cy="-4" r="4" fill="#0f172a"/>
+  </g>
+  <g transform="translate(110, 120)">
+    <ellipse cx="0" cy="0" rx="24" ry="14" fill="#facc15"/>
+    <polygon points="-20,0 -36,-10 -36,10" fill="#eab308"/>
+    <circle cx="12" cy="-3" r="3" fill="#0f172a"/>
+  </g>
+  <!-- Treasure Chest -->
+  <rect x="235" y="385" width="70" height="45" rx="6" fill="#78350f" stroke="#fbbf24" stroke-width="3"/>
+  <line x1="235" y1="405" x2="305" y2="405" stroke="#fbbf24" stroke-width="3"/>
+</svg>

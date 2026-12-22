@@ -62,15 +62,20 @@
         <div class="mode-widget">
           <span class="widget-label"><i class="fa-solid fa-sliders"></i> 모드 선택</span>
           <div class="mode-btn-row">
-            <button class="mode-btn active" id="mode-stages" data-mode="stages">
-              <i class="fa-solid fa-play"></i>
-              <strong>스테이지 모드</strong>
-              <span>30가지 테마 스테이지</span>
+            <button class="mode-btn active" id="mode-folder" data-mode="folder">
+              <i class="fa-solid fa-folder-open"></i>
+              <strong>기본 그림 폴더</strong>
+              <span>제공 그림 6종 (images/)</span>
             </button>
             <button class="mode-btn" id="mode-creator" data-mode="creator">
               <i class="fa-solid fa-wand-magic-sparkles"></i>
-              <strong>제작기 모드</strong>
-              <span>직접 사진 업로드 & 편집</span>
+              <strong>내 사진 올리기</strong>
+              <span>사진 업로드 & 자동 생성</span>
+            </button>
+            <button class="mode-btn" id="mode-stages" data-mode="stages">
+              <i class="fa-solid fa-play"></i>
+              <strong>스테이지 모드</strong>
+              <span>30가지 테마 스테이지</span>
             </button>
           </div>
         </div>
@@ -145,6 +150,9 @@
               <button class="btn btn-secondary btn-hint" id="btn-use-hint">
                 <i class="fa-solid fa-lightbulb text-yellow"></i> <span>힌트 쓰기 (남은 개수: <strong id="hint-count-display">3</strong>)</span>
               </button>
+              <button class="btn btn-secondary btn-reshuffle" id="btn-reshuffle-spot" style="display: none;">
+                <i class="fa-solid fa-shuffle text-purple"></i> <span>새로 5곳 만들기</span>
+              </button>
             </div>
             <div class="footer-right">
               <button class="btn btn-secondary btn-reset" id="btn-reset-stage">
@@ -156,11 +164,23 @@
         </div>
       </div>
 
-      <!-- Right Column: Level Selection / Custom Editor -->
+      <!-- Right Column: Folder Gallery / Level Selection / Custom Editor -->
       <div class="control-column">
+
+        <!-- Tab Content 0: Preset Folder Gallery (Active by default) -->
+        <div class="glass-panel control-panel" id="panel-folder">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-folder-open text-purple"></i> 기본 그림 폴더 (images/)</h3>
+            <span class="status-badge bg-purple">6종 그림</span>
+          </div>
+          <p class="panel-desc">미리 준비된 그림을 선택하면 자동으로 5곳의 틀린 부분이 그려지며 바로 게임이 시작됩니다.</p>
+          <div class="preset-gallery-grid" id="spot-preset-gallery">
+            <!-- Preset cards injected dynamically from ./images/ -->
+          </div>
+        </div>
         
-        <!-- Tab Content 1: Stages list (Active by default) -->
-        <div class="glass-panel control-panel" id="panel-stages">
+        <!-- Tab Content 1: Stages list -->
+        <div class="glass-panel control-panel" id="panel-stages" style="display: none;">
           <div class="panel-header">
             <h3><i class="fa-solid fa-list-check text-purple"></i> 스테이지 선택</h3>
             <span class="status-badge bg-purple" id="stages-count-badge">30개 레벨</span>
@@ -181,6 +201,11 @@
           <p class="panel-desc">사진을 올리고, 아래 도구를 이용해 수정을 입혀 나만의 틀린그림 찾기 게임을 설계하세요.</p>
           
           <div class="creator-setup-area">
+            <label class="auto-play-checkbox">
+              <input type="checkbox" id="chk-auto-play-upload" checked>
+              <span>사진 업로드 시 자동으로 5곳 틀린그림 생성 후 바로 시작</span>
+            </label>
+
             <!-- Drag and Drop Dropzone -->
             <div class="image-dropzone-wrapper" id="dropzone-area">
               <i class="fa-solid fa-cloud-arrow-up cloud-icon"></i>
