@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>빅테크 AI 부채 리스크 신호등 대시보드 - CineAHO</title>
+  <meta name="description" content="5년 만기 CDS 프리미엄, 1년 CDS 변동 폭, CAPEX 대비 영업현금흐름, 부채 담보 성격 4가지 축으로 빅테크 AI 인프라 기업의 자금줄 건전성을 한눈에 점검하는 신호등 대시보드입니다.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="styles.css">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1607063568131489"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <!-- Ambient Glows -->
+  <div class="bg-glow bg-glow-blue"></div>
+  <div class="bg-glow bg-glow-purple"></div>
+
+  <!-- Header -->
+  <header class="main-header glass-header">
+    <div class="header-left">
+      <a href="../index.html" class="back-btn" title="CineAHO 홈으로 이동">
+        <i class="fa-solid fa-chevron-left"></i>
+      </a>
+      <div class="app-logo">
+        <i class="fa-solid fa-traffic-light logo-icon text-amber"></i>
+        <h1 class="logo-text">빅테크 AI 부채 리스크 신호등 <span class="engine-sub">AI Debt &amp; Credit Radar</span></h1>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button type="button" id="btn-export-markdown" class="btn-action-header" title="노션/뉴스레터용 마크다운 표 복사">
+        <i class="fa-solid fa-file-export"></i> <span>뉴스레터·노션 복사</span>
+      </button>
+      <button type="button" id="theme-toggle" class="btn-theme-toggle" title="테마 전환">
+        <i class="fa-solid fa-sun"></i> <span>라이트</span>
+      </button>
+      <button onclick="location.href='../index.html'" class="btn-back-dashboard">
+        <i class="fa-solid fa-house"></i>
+        <span>포털 메인</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="radar-container">
+    <!-- Hero Summary Banner -->
+    <section class="hero-section glass-panel">
+      <div class="hero-left">
+        <div class="badge-capsule">
+          <span class="pulse-dot"></span>
+          <span>4대 신용·현금흐름 리스크 신호등 모니터링</span>
+        </div>
+        <h2 class="hero-title"><i class="fa-solid fa-traffic-light text-amber"></i> 빅테크 AI 부채 리스크 신호등 대시보드</h2>
+        <p class="hero-desc">
+          AI 모델 성능 경쟁 너머, <strong>"저 회사의 자금줄이 튼튼한가?"</strong>를 1분 안에 판별하는 4대 핵심 지표 정리판입니다.
+          오라클·소프트뱅크·스페이스X·코어위브·엔비디아(메타) 등 주요 기업의 수치를 직접 수정하거나 새 기업을 추가해 주간 리스크 브리핑으로 활용하세요.
+        </p>
+      </div>
+      <div class="hero-kpi-strip">
+        <div class="summary-pill pill-green">
+          <span class="pill-dot"></span>
+          <div><small>안정 (Green)</small><strong id="count-green">0곳</strong></div>
+        </div>
+        <div class="summary-pill pill-amber">
+          <span class="pill-dot"></span>
+          <div><small>주의 (Yellow)</small><strong id="count-amber">0곳</strong></div>
+        </div>
+        <div class="summary-pill pill-red">
+          <span class="pill-dot"></span>
+          <div><small>경계 (Red)</small><strong id="count-red">0곳</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-Axis Criteria Legend -->
+    <section class="criteria-grid">
+      <article class="criteria-card glass-panel">
+        <div class="criteria-head">
+          <span class="criteria-num">01</span>
+          <h3>5년 만기 CDS 프리미엄</h3>
+        </div>
+        <p class="criteria-desc">부도 위험 헤지 비용 및 시장 심리 온도계</p>
+        <div class="criteria-rules">
+          <span class="rule-badge rule-green">🟢 &lt; 150bp 안정</span>
+          <span class="rule-badge rule-amber">🟡 150~400bp 주의</span>
+          <span class="rule-badge rule-red">🔴 ≥ 400bp 경계</span>
+        </div>
+      </article>
+
+      <article class="criteria-card glass-panel">
+        <div class="criteria-head">
+          <span class="criteria-num">02</span>
+          <h3>최근 1년 CDS 변동 폭</h3>
+        </div>
+        <p class="criteria-desc">단기간 신용 위험 인식이 얼마나 급변했는지 파악</p>
+        <div class="criteria-rules">
+          <span class="rule-badge rule-green">🟢 ≤ +50bp 안정</span>
+          <span class="rule-badge rule-amber">🟡 +50~150bp 주의</span>
+          <span class="rule-badge rule-red">🔴 ≥ +150bp 경계</span>
+        </div>
+      </article>
+
+      <article class="criteria-card glass-panel">
+        <div class="criteria-head">
+          <span class="criteria-num">03</span>
+          <h3>CAPEX 대비 영업현금흐름</h3>
+        </div>
+        <p class="criteria-desc">스스로 번 돈(OCF)으로 설비투자를 감당하는지 확인</p>
+        <div class="criteria-rules">
+          <span class="rule-badge rule-green">🟢 ≥ 100% 안정</span>
+          <span class="rule-badge rule-amber">🟡 50~100% 주의</span>
+          <span class="rule-badge rule-red">🔴 &lt; 50% 경계</span>
+        </div>
+      </article>
+
+      <article class="criteria-card glass-panel">
+        <div class="criteria-head">
+          <span class="criteria-num">04</span>
+          <h3>부채 담보 성격 및 만기</h3>
+        </div>
+        <p class="criteria-desc">무담보 조달인지, GPU 담보 고금리 단기 만기인지 점검</p>
+        <div class="criteria-rules">
+          <span class="rule-badge rule-green">🟢 장기 무담보</span>
+          <span class="rule-badge rule-amber">🟡 혼합형</span>
+          <span class="rule-badge rule-red">🔴 GPU 담보 집중</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Main Traffic Light Table -->
+    <section class="glass-panel table-panel">
+      <div class="table-toolbar">
+        <div class="toolbar-left">
+          <h3><i class="fa-solid fa-table-list text-cyan"></i> AI 인프라 핵심 기업 신호등 현황</h3>
+          <div class="filter-pills" id="risk-filter-pills">
+            <button type="button" class="filter-btn active" data-filter="all">전체 보기</button>
+            <button type="button" class="filter-btn" data-filter="green">🟢 안정</button>
+            <button type="button" class="filter-btn" data-filter="amber">🟡 주의</button>
+            <button type="button" class="filter-btn" data-filter="red">🔴 경계</button>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" id="btn-open-add-modal" class="btn-primary-sm">
+            <i class="fa-solid fa-plus"></i> 기업 추가하기
+          </button>
+          <button type="button" id="btn-reset-defaults" class="btn-secondary-sm" title="기본 6개 기업 샘플로 초기화">
+            <i class="fa-solid fa-rotate-left"></i> 기본값 복원
+          </button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="radar-table">
+          <thead>
+            <tr>
+              <th>기업명</th>
+              <th>종합 신호등</th>
+              <th>5년 CDS</th>
+              <th>1년 CDS 변동</th>
+              <th>OCF / CAPEX</th>
+              <th>부채 담보 · 만기</th>
+              <th>최근 회사채 · 대출 발행 내역</th>
+              <th>투자자 관점 한 줄 코멘트</th>
+              <th>다음 주 확인할 체크포인트</th>
+              <th>관리</th>
+            </tr>
+          </thead>
+          <tbody id="radar-table-body">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Bottom Analytics Charts & Weekly Briefing Preview -->
+    <section class="charts-row">
+      <div class="glass-panel chart-card">
+        <div class="chart-header">
+          <h3><i class="fa-solid fa-chart-column text-amber"></i> 기업별 5년 CDS 프리미엄 &amp; 1년 상승 폭 (bp)</h3>
+          <span>150bp(주의) · 400bp(경계) 기준선 대비 신용 위험 분포</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="cdsChart"></canvas>
+        </div>
+      </div>
+
+      <div class="glass-panel chart-card">
+        <div class="chart-header">
+          <h3><i class="fa-solid fa-sack-dollar text-green"></i> CAPEX 대비 영업현금흐름 자체 충당률 (%)</h3>
+          <span>100% 이상이면 외부 차입 없이 자체 현금으로 AI 설비투자 감당</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="capexChart"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Company Modal -->
+  <div class="modal-overlay" id="company-modal">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3 id="modal-title"><i class="fa-solid fa-building"></i> 기업 지표 편집 / 추가</h3>
+        <button type="button" class="modal-close" id="btn-close-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="company-form" class="modal-form">
+        <input type="hidden" id="edit-company-id">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>기업명 *</label>
+            <input type="text" id="f-name" placeholder="예: 오라클 (Oracle)" required>
+          </div>
+          <div class="form-group">
+            <label>티커 / 구분</label>
+            <input type="text" id="f-ticker" placeholder="예: ORCL · 클라우드/DB">
+          </div>
+          <div class="form-group">
+            <label>5년 만기 CDS 프리미엄 (bp) *</label>
+            <input type="number" id="f-cds5y" step="1" min="0" required>
+          </div>
+          <div class="form-group">
+            <label>최근 1년 CDS 변동 폭 (bp, 상승은 +) *</label>
+            <input type="number" id="f-cdsChange1y" step="1" required>
+          </div>
+          <div class="form-group">
+            <label>CAPEX 대비 영업현금흐름 비율 (%) *</label>
+            <input type="number" id="f-ocfCapexRatio" step="1" min="0" required>
+          </div>
+          <div class="form-group">
+            <label>부채 담보 성격 및 만기 *</label>
+            <select id="f-debtType" required>
+              <option value="long_unsecured">장기 무담보 (안정)</option>
+              <option value="mixed">혼합형 (주의)</option>
+              <option value="gpu_collateral">GPU 담보 집중 (경계)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>부채 구조 상세 꼬리표</label>
+          <input type="text" id="f-debtDetail" placeholder="예: 장기 무담보 회사채 중심 (평균 만기 9.5년)">
+        </div>
+        <div class="form-group">
+          <label>최근 회사채 · 대출 발행 내역</label>
+          <input type="text" id="f-issuance" placeholder="예: 2026년 180억 달러 규모 선순위 무담보 회사채 발행">
+        </div>
+        <div class="form-group">
+          <label>투자자 관점의 쉬운 한 줄 코멘트</label>
+          <textarea id="f-comment" rows="2" placeholder="예: 외형 수주는 폭발적이나 데이터센터 CAPEX 증가로 신용 프리미엄 급등"></textarea>
+        </div>
+        <div class="form-group">
+          <label>다음 주 확인할 체크포인트</label>
+          <input type="text" id="f-checkpoint" placeholder="예: 분기 잉여현금흐름(FCF) 적자 전환 여부 및 추가 회사채 발행 공시">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary-sm" id="btn-cancel-modal">취소</button>
+          <button type="submit" class="btn-primary-sm"><i class="fa-solid fa-check"></i> 저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-banner" id="toast-banner">노션/뉴스레터용 마크다운 표가 클립보드에 복사되었습니다!</div>
+
+  <footer class="main-footer">
+    <p>&copy; 2026 CineAHO's SandBox. All rights reserved.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -4312,6 +4312,7 @@ const APP_METADATA = {
   'assembly': { name: '국회의원', icon: 'fa-solid fa-building-columns', link: './assembly/index.html' },
   'bio-medical-trends': { name: '의학 논문', icon: 'fa-solid fa-dna', link: './bio-medical-trends/index.html' },
   'stock-trends': { name: '주식 동향', icon: 'fa-solid fa-arrow-trend-up', link: './stock-trends/index.html' },
+  'ai-debt-radar': { name: 'AI 부채 신호등', icon: 'fa-solid fa-traffic-light', link: './ai-debt-radar/index.html' },
   'trend': { name: '트렌드 분석', icon: 'fa-solid fa-chart-line', link: './trend/index.html' },
   'quant-simulator': { name: '퀀트 시뮬레이션', icon: 'fa-solid fa-chart-pie', link: './quant-simulator/index.html' },
   'game-news': { name: '게임 뉴스', icon: 'fa-solid fa-gamepad', link: './game-news/index.html' },
