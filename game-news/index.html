@@ -79,9 +79,13 @@
           
           <div class="search-bar">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="news-search" placeholder="뉴스 키워드 검색...">
+            <input type="text" id="news-search" placeholder="게임명 또는 뉴스 키워드 실시간 검색 (Enter)...">
+            <button type="button" id="btn-live-search" class="btn-live-search" title="스팀 및 뉴스 실시간 검색">검색</button>
           </div>
         </div>
+
+        <!-- Live Game Store Search Results (Shown when searching) -->
+        <div id="live-game-search-box" class="live-game-search-box" style="display: none;"></div>
 
         <!-- News Cards list -->
         <div class="news-list" id="news-list">

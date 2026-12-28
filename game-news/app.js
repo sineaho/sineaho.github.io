@@ -62,8 +62,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let appVisitCount = 0;
   let activeNewsList = [];
 
-  // --- Seed Datasets ---
-  const freeGames = [
+  // --- Seed Datasets (Fallback when offline) ---
+  let freeGames = [
     {
       title: "Songs of Conquest",
       platform: "epic",
@@ -159,14 +159,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   ];
 
-  const eventCalendar = [
+  let eventCalendar = [
     { title: "쿠키런: 모험의 탑 출시", date: "6월 26일", dday: "D-21" },
     { title: "퍼스트 디센던트 서비스", date: "7월 2일", dday: "D-27" },
     { title: "젠레스 존 제로 정식 런칭", date: "7월 4일", dday: "D-29" },
     { title: "아스팔트 레전드 유나이트", date: "7월 18일", dday: "D-43" }
   ];
 
-  const hotKeywords = [
+  let hotKeywords = [
     "젠레스 존 제로",
     "나혼렙 어라이즈",
     "명조 음림",
@@ -377,27 +377,31 @@ document.addEventListener("DOMContentLoaded", () => {
       <span class="keyword-tag">${kw}</span>
     `).join("");
 
-    // Click keyword to search
+    // Click keyword to trigger live search
     keywordCloudContainer.querySelectorAll(".keyword-tag").forEach(el => {
       el.addEventListener("click", () => {
-        searchQuery = el.textContent;
+        searchQuery = el.textContent.trim();
         searchInput.value = searchQuery;
-        renderNewsList();
+        performLiveSearch(searchQuery);
         playChime('click');
       });
     });
   }
 
   function renderEvents() {
-    eventListContainer.innerHTML = eventCalendar.map(ev => `
-      <div class="event-item">
+    eventListContainer.innerHTML = eventCalendar.map(ev => {
+      const inner = `
         <div class="event-info">
           <h5>${ev.title}</h5>
           <span>${ev.date}</span>
         </div>
         <span class="event-dday">${ev.dday}</span>
-      </div>
-    `).join("");
+      `;
+      if (ev.link) {
+        return `<a href="${ev.link}" target="_blank" class="event-item">${inner}</a>`;
+      }
+      return `<div class="event-item">${inner}</div>`;
+    }).join("");
   }
 
   function renderBookmarks() {
@@ -484,10 +488,91 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // --- Search & Tabs Listeners ---
+  const liveGameSearchBox = document.getElementById("live-game-search-box");
+  const btnLiveSearch = document.getElementById("btn-live-search");
+
+  async function performLiveSearch(query) {
+    const q = (query || "").trim();
+    if (!q) {
+      if (liveGameSearchBox) liveGameSearchBox.style.display = "none";
+      renderNewsList();
+      return;
+    }
+
+    renderNewsList();
+    if (liveGameSearchBox) {
+      liveGameSearchBox.style.display = "flex";
+      liveGameSearchBox.innerHTML = `<div class="live-search-header"><span><i class="fa-solid fa-spinner fa-spin"></i> '${q}' 실시간 게임 &amp; 뉴스 검색 중...</span></div>`;
+    }
+
+    try {
+      const res = await fetch(`/api/game-news/search?q=${encodeURIComponent(q)}`);
+      if (!res.ok) throw new Error("Search API failed");
+      const data = await res.json();
+
+      if (liveGameSearchBox) {
+        if (data.games && data.games.length > 0) {
+          liveGameSearchBox.innerHTML = `
+            <div class="live-search-header">
+              <span><i class="fa-brands fa-steam"></i> '${q}' 실시간 스토어 검색 결과 (${data.games.length}건)</span>
+              <button type="button" onclick="document.getElementById('live-game-search-box').style.display='none'" style="background:none;border:none;color:#94a3b8;cursor:pointer;">닫기 ✕</button>
+            </div>
+            <div class="live-games-grid">
+              ${data.games.map(g => `
+                <a href="${g.link}" target="_blank" class="live-game-card">
+                  ${g.image ? `<img src="${g.image}" alt="${g.name}">` : ''}
+                  <div class="live-game-meta">
+                    <strong title="${g.name}">${g.name}</strong>
+                    <span>${g.price}</span>
+                  </div>
+                </a>
+              `).join("")}
+            </div>
+          `;
+        } else {
+          liveGameSearchBox.innerHTML = `
+            <div class="live-search-header">
+              <span><i class="fa-solid fa-magnifying-glass"></i> '${q}' 스토어 검색 결과 없음 (아래 뉴스 필터링 확인)</span>
+              <button type="button" onclick="document.getElementById('live-game-search-box').style.display='none'" style="background:none;border:none;color:#94a3b8;cursor:pointer;">닫기 ✕</button>
+            </div>
+          `;
+        }
+      }
+
+      if (data.news && data.news.length > 0) {
+        const existing = new Set(activeNewsList.map(n => n.title));
+        const fresh = data.news.filter(n => !existing.has(n.title));
+        if (fresh.length > 0) {
+          activeNewsList = [...fresh, ...activeNewsList];
+          renderNewsList();
+        }
+      }
+    } catch (err) {
+      console.warn("Live search failed:", err.message);
+      if (liveGameSearchBox) liveGameSearchBox.style.display = "none";
+    }
+  }
+
   searchInput.addEventListener("input", (e) => {
     searchQuery = e.target.value;
+    if (!searchQuery.trim() && liveGameSearchBox) {
+      liveGameSearchBox.style.display = "none";
+    }
     renderNewsList();
   });
+
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      performLiveSearch(searchInput.value);
+    }
+  });
+
+  if (btnLiveSearch) {
+    btnLiveSearch.addEventListener("click", () => {
+      performLiveSearch(searchInput.value);
+    });
+  }
 
   feedTabButtons.forEach(btn => {
     btn.addEventListener("click", () => {
@@ -586,42 +671,61 @@ document.addEventListener("DOMContentLoaded", () => {
     return fetchedResults;
   }
 
+  async function fetchLiveDashboardData(forceRefresh = false) {
+    const res = await fetch(`/api/game-news/live${forceRefresh ? '?refresh=true' : ''}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data.success) throw new Error('Live API returned unsuccessful');
+
+    if (Array.isArray(data.freeGames) && data.freeGames.length > 0) {
+      freeGames = data.freeGames;
+      renderFreeGames();
+    }
+    if (Array.isArray(data.releases) && data.releases.length > 0) {
+      eventCalendar = data.releases;
+      renderEvents();
+    }
+    if (Array.isArray(data.hotKeywords) && data.hotKeywords.length > 0) {
+      hotKeywords = data.hotKeywords;
+      renderKeywords();
+    }
+    if (Array.isArray(data.newsList) && data.newsList.length > 0) {
+      activeNewsList = data.newsList;
+      renderNewsList();
+    }
+    return data;
+  }
+
   // --- Real-time Refresh Action ---
   if (btnRefreshNews) {
     btnRefreshNews.addEventListener("click", async () => {
       playChime('click');
       statusOverlay.classList.add("active");
-      statusMessage.textContent = "국내외 주요 게임 RSS 피드 및 스팀/에픽 배포 채널로부터 실시간 수집 중...";
+      statusMessage.textContent = "스팀, 에픽게임즈, GamerPower 및 국내외 게임 뉴스로부터 실시간 수집 중...";
 
       try {
-        const fetched = await fetchFeedNews();
-        
-        if (fetched.length > 0) {
-          // Blend with seedNews, deduplicating by title
-          const existingTitles = new Set(fetched.map(item => item.title));
-          const complementaryLocal = seedNews.filter(local => !existingTitles.has(local.title));
-          
-          activeNewsList = [...fetched, ...complementaryLocal];
-        } else {
-          // Fallback to local seed + random growth rate change/chime
-          activeNewsList = [...seedNews];
-        }
-
-        // Shuffle keywords a bit to simulate change
-        hotKeywords.sort(() => Math.random() - 0.5);
-
-        // Render everything
-        renderNewsList();
-        renderKeywords();
-        
+        await fetchLiveDashboardData(true);
         statusOverlay.classList.remove("active");
         playChime('success');
-        showToast("실시간 게임 뉴스 및 무료 게임 동기화가 완료되었습니다.");
+        showToast("실시간 무료 게임 · 출시 일정 · 검색 키워드 동기화 완료!");
       } catch (err) {
-        console.error("News aggregation failed:", err);
-        statusOverlay.classList.remove("active");
-        playChime('warn');
-        showToast("실시간 RSS 로딩에 실패하여 로컬 캐시 뉴스로 대체합니다.");
+        console.warn("Live API refresh failed, trying RSS proxy fallback:", err.message);
+        try {
+          const fetched = await fetchFeedNews();
+          if (fetched.length > 0) {
+            const existingTitles = new Set(fetched.map(item => item.title));
+            const complementaryLocal = seedNews.filter(local => !existingTitles.has(local.title));
+            activeNewsList = [...fetched, ...complementaryLocal];
+            renderNewsList();
+          }
+          statusOverlay.classList.remove("active");
+          playChime('warn');
+          showToast("일부 실시간 피드(RSS)만 동기화되었습니다.");
+        } catch (rssErr) {
+          statusOverlay.classList.remove("active");
+          playChime('warn');
+          showToast("실시간 서버 연결 지연으로 캐시 데이터를 표시합니다.");
+        }
       }
     });
   }
@@ -636,19 +740,22 @@ document.addEventListener("DOMContentLoaded", () => {
   activeNewsList = [...seedNews];
   renderNewsList();
 
-  // Auto trigger a quick check of real RSS feeds silently on start, fall back quietly
+  // Auto trigger live dashboard update on load
   setTimeout(async () => {
     try {
-      const fetched = await fetchFeedNews();
-      if (fetched.length > 0) {
-        const existingTitles = new Set(fetched.map(item => item.title));
-        const complementaryLocal = seedNews.filter(local => !existingTitles.has(local.title));
-        activeNewsList = [...fetched, ...complementaryLocal];
-        renderNewsList();
-      }
+      await fetchLiveDashboardData(false);
     } catch (e) {
-      console.log("Silent initial news fetch failed, relying on seedNews.");
+      console.log("Initial live API fetch failed, trying RSS proxy fallback:", e.message);
+      try {
+        const fetched = await fetchFeedNews();
+        if (fetched.length > 0) {
+          const existingTitles = new Set(fetched.map(item => item.title));
+          const complementaryLocal = seedNews.filter(local => !existingTitles.has(local.title));
+          activeNewsList = [...fetched, ...complementaryLocal];
+          renderNewsList();
+        }
+      } catch (e2) {}
     }
-  }, 1000);
+  }, 300);
 
 });

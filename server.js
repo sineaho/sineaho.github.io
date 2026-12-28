@@ -719,6 +719,269 @@ app.get('/api/rss-proxy', async (req, res) => {
   }
 });
 
+// --- Game News Aggregator 실시간 통합 API (무료 배포 / 출시 일정 / 인기 검색 / 뉴스) ---
+let gameNewsLiveCache = null;
+let gameNewsLiveCacheTime = 0;
+const GAME_NEWS_CACHE_TTL = 10 * 60 * 1000; // 10분 캐시
+
+app.get('/api/game-news/live', async (req, res) => {
+  const forceRefresh = req.query.refresh === 'true';
+  if (!forceRefresh && gameNewsLiveCache && (Date.now() - gameNewsLiveCacheTime < GAME_NEWS_CACHE_TTL)) {
+    return res.json(gameNewsLiveCache);
+  }
+
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  const freeGames = [];
+  const releases = [];
+  const hotKeywords = [];
+  const newsList = [];
+
+  // 1. Epic Games 공식 실시간 무료 배포 게임
+  const epicPromise = axios.get(
+    'https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=ko&country=KR&allowCountries=KR',
+    { headers: { 'User-Agent': ua }, timeout: 6000 }
+  ).then(r => {
+    const elements = r.data?.data?.Catalog?.searchStore?.elements || [];
+    elements.forEach(el => {
+      const promoGroups = el.promotions?.promotionalOffers || [];
+      const upcomingGroups = el.promotions?.upcomingPromotionalOffers || [];
+      const currentOffer = promoGroups[0]?.promotionalOffers?.find(o => o.discountSetting?.discountPercentage === 0);
+      const isFreeNow = Boolean(currentOffer) || el.price?.totalPrice?.discountPrice === 0;
+      const upcomingOffer = upcomingGroups[0]?.promotionalOffers?.[0];
+
+      if (isFreeNow || upcomingOffer) {
+        const slug = el.catalogNs?.mappings?.[0]?.pageSlug || el.productSlug || el.urlSlug || '';
+        const link = slug ? `https://store.epicgames.com/ko/p/${slug}` : 'https://store.epicgames.com/ko/free-games';
+        const endDateStr = currentOffer?.endDate || upcomingOffer?.startDate;
+        let timeLimit = isFreeNow ? '현재 무료 배포 중' : '배포 예정';
+        if (endDateStr) {
+          const d = new Date(endDateStr);
+          if (!isNaN(d.getTime())) {
+            timeLimit = `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}${isFreeNow ? '까지' : ' 오픈'}`;
+          }
+        }
+        const origPriceFmt = el.price?.totalPrice?.fmtPrice?.originalPrice || '유료 정가';
+        freeGames.push({
+          title: el.title,
+          platform: 'epic',
+          originalPrice: origPriceFmt === '0' ? '유료' : origPriceFmt,
+          timeLimit,
+          isUpcoming: !isFreeNow,
+          link
+        });
+      }
+    });
+  }).catch(e => console.warn('[GameNews] Epic fetch warning:', e.message));
+
+  // 2. GamerPower 실시간 무료 배포 게임 (Steam, Epic, GOG, Mobile 등)
+  const gpPromise = axios.get('https://www.gamerpower.com/api/giveaways?type=game', {
+    headers: { 'User-Agent': ua }, timeout: 6000
+  }).then(r => {
+    const list = Array.isArray(r.data) ? r.data : [];
+    list.slice(0, 8).forEach(g => {
+      const platLow = (g.platforms || '').toLowerCase();
+      let platform = 'gog';
+      if (platLow.includes('steam')) platform = 'steam';
+      else if (platLow.includes('epic')) platform = 'epic';
+      else if (platLow.includes('gog')) platform = 'gog';
+
+      // 중복 제목 방지
+      const cleanTitle = (g.title || '').replace(/\s*\([^)]*Giveaway[^)]*\)/i, '').trim();
+      if (freeGames.some(fg => fg.title.toLowerCase() === cleanTitle.toLowerCase())) return;
+
+      let timeLimit = '상시/한정 무료';
+      if (g.end_date && g.end_date !== 'N/A') {
+        const d = new Date(g.end_date);
+        if (!isNaN(d.getTime())) {
+          timeLimit = `${d.getMonth() + 1}월 ${d.getDate()}일까지`;
+        }
+      }
+      freeGames.push({
+        title: cleanTitle || g.title,
+        platform,
+        originalPrice: g.worth && g.worth !== 'N/A' ? g.worth : '무료 배포',
+        timeLimit,
+        link: g.open_giveaway_url || g.gamerpower_url || 'https://www.gamerpower.com/'
+      });
+    });
+  }).catch(e => console.warn('[GameNews] GamerPower fetch warning:', e.message));
+
+  // 3. Steam 공식 실시간 인기/신작/출시 예정 정보
+  const steamPromise = axios.get('https://store.steampowered.com/api/featuredcategories/?cc=kr&l=koreana', {
+    headers: { 'User-Agent': ua }, timeout: 6000
+  }).then(r => {
+    const data = r.data || {};
+    const topSellers = data.top_sellers?.items || [];
+    const comingSoon = data.coming_soon?.items || [];
+    const newReleases = data.new_releases?.items || [];
+
+    // 실시간 인기/검색 키워드 추출
+    topSellers.slice(0, 6).forEach(item => {
+      if (item.name && !hotKeywords.includes(item.name)) {
+        hotKeywords.push(item.name);
+      }
+    });
+
+    // 출시 예정작 및 신규 출시작 -> 게임 출시 & 이벤트 일정
+    comingSoon.slice(0, 4).forEach(item => {
+      releases.push({
+        title: item.name,
+        date: item.discount_percent > 0 ? `사전 할인 ${item.discount_percent}%` : 'Steam 출시 예정',
+        dday: '예정작',
+        link: `https://store.steampowered.com/app/${item.id}`,
+        price: item.final_price ? `${(item.final_price / 100).toLocaleString()}원` : '가격 미정'
+      });
+    });
+
+    newReleases.slice(0, 4).forEach(item => {
+      releases.push({
+        title: item.name,
+        date: item.final_price === 0 ? '무료 플레이' : `${(item.final_price / 100).toLocaleString()}원`,
+        dday: 'NEW 출시',
+        link: `https://store.steampowered.com/app/${item.id}`
+      });
+    });
+  }).catch(e => console.warn('[GameNews] Steam featured warning:', e.message));
+
+  // 4. Google News 실시간 게임 뉴스 (국내 + 해외)
+  const krNewsPromise = axios.get(
+    `https://news.google.com/rss/search?q=${encodeURIComponent('신작 게임 출시 OR 스팀 무료 OR 모바일 게임')}&hl=ko&gl=KR&ceid=KR:ko`,
+    { headers: { 'User-Agent': ua }, timeout: 6000 }
+  ).then(r => {
+    const $ = cheerio.load(r.data, { xmlMode: true });
+    $('item').slice(0, 10).each((_, el) => {
+      const title = $(el).find('title').text().trim();
+      const link = $(el).find('link').text().trim();
+      const pubDateRaw = $(el).find('pubDate').text().trim();
+      const source = $(el).find('source').text().trim() || '국내 게임 뉴스';
+      const pubDate = pubDateRaw ? new Date(pubDateRaw).toLocaleDateString('ko-KR') : new Date().toLocaleDateString('ko-KR');
+      const cat = (title.includes('콘솔') || title.includes('PS5') || title.includes('닌텐도') || title.includes('Xbox'))
+        ? 'console'
+        : (title.includes('레트로') || title.includes('고전') || title.includes('리마스터'))
+          ? 'retro'
+          : 'domestic';
+      if (title && link) {
+        newsList.push({
+          title,
+          description: `${source}에서 보도된 최신 게임 소식입니다. 상세 내용을 보려면 원문 보기를 클릭하세요.`,
+          pubDate,
+          source,
+          category: cat,
+          link
+        });
+      }
+    });
+  }).catch(e => console.warn('[GameNews] KR News warning:', e.message));
+
+  const intlNewsPromise = axios.get(
+    `https://news.google.com/rss/search?q=${encodeURIComponent('PC gaming OR Steam release OR console game')}&hl=en-US&gl=US&ceid=US:en`,
+    { headers: { 'User-Agent': ua }, timeout: 6000 }
+  ).then(r => {
+    const $ = cheerio.load(r.data, { xmlMode: true });
+    $('item').slice(0, 6).each((_, el) => {
+      const title = $(el).find('title').text().trim();
+      const link = $(el).find('link').text().trim();
+      const pubDateRaw = $(el).find('pubDate').text().trim();
+      const source = $(el).find('source').text().trim() || 'Global Game Media';
+      const pubDate = pubDateRaw ? new Date(pubDateRaw).toLocaleDateString('ko-KR') : new Date().toLocaleDateString('ko-KR');
+      if (title && link) {
+        newsList.push({
+          title,
+          description: `Latest international gaming update from ${source}. Click original article to read more.`,
+          pubDate,
+          source,
+          category: 'intl',
+          link
+        });
+      }
+    });
+  }).catch(e => console.warn('[GameNews] Intl News warning:', e.message));
+
+  await Promise.allSettled([epicPromise, gpPromise, steamPromise, krNewsPromise, intlNewsPromise]);
+
+  // 기본 키워드 보강
+  ['스팀 무료게임', '에픽 무료배포', '신작 출시'].forEach(k => {
+    if (!hotKeywords.includes(k)) hotKeywords.push(k);
+  });
+
+  const payload = {
+    success: true,
+    updatedAt: new Date().toISOString(),
+    freeGames: freeGames.slice(0, 9),
+    releases: releases.slice(0, 8),
+    hotKeywords: hotKeywords.slice(0, 10),
+    newsList
+  };
+
+  gameNewsLiveCache = payload;
+  gameNewsLiveCacheTime = Date.now();
+  res.json(payload);
+});
+
+// 실시간 게임 검색 API (Steam 스토어 검색 + Google News 게임 뉴스 검색)
+app.get('/api/game-news/search', async (req, res) => {
+  const q = (req.query.q || '').trim();
+  if (!q) {
+    return res.status(400).json({ success: false, error: '검색어(q)가 필요합니다.' });
+  }
+
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  const games = [];
+  const news = [];
+
+  const steamSearchPromise = axios.get(
+    `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(q)}&l=koreana&cc=kr`,
+    { headers: { 'User-Agent': ua }, timeout: 5000 }
+  ).then(r => {
+    const items = r.data?.items || [];
+    items.slice(0, 6).forEach(it => {
+      let priceText = '무료 / 가격 미정';
+      if (it.price) {
+        const finalWon = Math.round((it.price.final || 0) / 100);
+        priceText = finalWon === 0 ? '무료' : `${finalWon.toLocaleString()}원`;
+        if (it.price.discount_percent > 0) {
+          priceText += ` (-${it.price.discount_percent}%)`;
+        }
+      }
+      games.push({
+        id: it.id,
+        name: it.name,
+        price: priceText,
+        image: it.tiny_image || '',
+        link: `https://store.steampowered.com/app/${it.id}`
+      });
+    });
+  }).catch(e => console.warn('[GameSearch] Steam search err:', e.message));
+
+  const newsSearchPromise = axios.get(
+    `https://news.google.com/rss/search?q=${encodeURIComponent(q + ' 게임')}&hl=ko&gl=KR&ceid=KR:ko`,
+    { headers: { 'User-Agent': ua }, timeout: 5000 }
+  ).then(r => {
+    const $ = cheerio.load(r.data, { xmlMode: true });
+    $('item').slice(0, 8).each((_, el) => {
+      const title = $(el).find('title').text().trim();
+      const link = $(el).find('link').text().trim();
+      const pubDateRaw = $(el).find('pubDate').text().trim();
+      const source = $(el).find('source').text().trim() || '게임 뉴스';
+      const pubDate = pubDateRaw ? new Date(pubDateRaw).toLocaleDateString('ko-KR') : new Date().toLocaleDateString('ko-KR');
+      if (title && link) {
+        news.push({
+          title,
+          description: `${source}에서 보도된 '${q}' 관련 실시간 게임 뉴스입니다.`,
+          pubDate,
+          source,
+          category: 'domestic',
+          link
+        });
+      }
+    });
+  }).catch(e => console.warn('[GameSearch] News search err:', e.message));
+
+  await Promise.allSettled([steamSearchPromise, newsSearchPromise]);
+
+  res.json({ success: true, query: q, games, news });
+});
+
 // Helper function to translate text from Korean to target language using the free Google Translate API
 async function translateText(text, targetLang) {
   if (!text) return '';
