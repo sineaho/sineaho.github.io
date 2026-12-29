@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DART 재무제표 통합 분석기 - CineAHO</title>
+  <meta name="description" content="DART 재무제표 엑셀/CSV 업로드 및 웹 실시간 검색을 통해 여러 연도의 재무제표를 통합 정리하고, 수치 기반의 기업 현황 종합 의견을 도출하며 엑셀/CSV로 다운로드할 수 있습니다.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- SheetJS for DART Excel (.xlsx/.xls) Parsing & Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="styles.css">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1607063568131489"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <div class="bg-glow bg-glow-blue"></div>
+  <div class="bg-glow bg-glow-purple"></div>
+
+  <!-- Header -->
+  <header class="main-header glass-header">
+    <div class="header-left">
+      <a href="../index.html" class="back-btn" title="CineAHO 홈으로 이동">
+        <i class="fa-solid fa-chevron-left"></i>
+      </a>
+      <div class="app-logo">
+        <i class="fa-solid fa-file-invoice-dollar logo-icon text-cyan"></i>
+        <h1 class="logo-text">DART 재무제표 통합 분석기 <span class="engine-sub">Multi-Year Financial Statement Analyzer</span></h1>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button type="button" id="theme-toggle" class="btn-theme-toggle" title="테마 전환">
+        <i class="fa-solid fa-sun"></i> <span>라이트</span>
+      </button>
+      <button onclick="location.href='../index.html'" class="btn-back-dashboard">
+        <i class="fa-solid fa-house"></i>
+        <span>포털 메인</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="dart-container">
+
+    <!-- 1. Search & Multi-Year Upload Section -->
+    <section class="glass-panel input-hub-panel">
+      <div class="hub-grid">
+        <!-- Left: Live Web Search -->
+        <div class="hub-box">
+          <div class="hub-title">
+            <i class="fa-solid fa-magnifying-glass text-cyan"></i>
+            <h3>웹에서 재무제표 바로 검색 · 조회</h3>
+          </div>
+          <p class="hub-desc">기업명 또는 6자리 종목코드를 검색하면 최근 다년도 재무제표와 분기 실적을 즉시 불러옵니다.</p>
+          
+          <div class="search-autocomplete-wrap">
+            <div class="search-input-row">
+              <input type="text" id="company-search-input" placeholder="기업명 또는 종목코드 입력 (예: 삼성전자, 005930, SK하이닉스)...">
+              <button type="button" id="btn-search-financials" class="btn-primary">
+                <i class="fa-solid fa-search"></i> 조회
+              </button>
+            </div>
+            <div id="autocomplete-dropdown" class="autocomplete-dropdown"></div>
+          </div>
+
+          <div class="quick-chips">
+            <span class="chip-label">주요 기업:</span>
+            <button type="button" class="quick-chip" data-code="005930">삼성전자</button>
+            <button type="button" class="quick-chip" data-code="000660">SK하이닉스</button>
+            <button type="button" class="quick-chip" data-code="005380">현대차</button>
+            <button type="button" class="quick-chip" data-code="035420">NAVER</button>
+            <button type="button" class="quick-chip" data-code="035720">카카오</button>
+            <button type="button" class="quick-chip" data-code="086520">에코프로</button>
+          </div>
+        </div>
+
+        <!-- Right: Multi-File DART Excel / CSV Upload & Merge -->
+        <div class="hub-box">
+          <div class="hub-title">
+            <i class="fa-solid fa-file-excel text-green"></i>
+            <h3>DART 파일 다중 업로드 · 여러 연도 통합</h3>
+          </div>
+          <p class="hub-desc">DART에서 내려받은 재무제표 파일(<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>, <code>.json</code>)을 여러 개 올리면 연도별로 자동 통합합니다.</p>
+          
+          <div class="dropzone" id="dart-dropzone">
+            <input type="file" id="dart-file-input" accept=".xlsx,.xls,.csv,.json,.txt" multiple hidden>
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <div>
+              <strong>여기를 클릭하거나 여러 연도의 DART 파일을 끌어다 놓으세요</strong>
+              <span>기존 조회 데이터에 연도를 추가 병합하거나, 새 파일들만 단독 통합할 수 있습니다.</span>
+            </div>
+          </div>
+
+          <div class="merge-controls">
+            <label class="merge-checkbox">
+              <input type="checkbox" id="chk-merge-mode" checked>
+              <span>기존 표에 새로운 연도/항목 자동 병합 (다년도 통합 모드)</span>
+            </label>
+            <div class="merge-btn-group">
+              <button type="button" id="btn-open-paste-modal" class="btn-secondary-sm">
+                <i class="fa-solid fa-paste"></i> 표 직접 붙여넣기
+              </button>
+              <button type="button" id="btn-clear-all" class="btn-secondary-sm danger">
+                <i class="fa-solid fa-trash"></i> 초기화
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading Banner -->
+    <section id="loading-banner" class="glass-panel loading-banner" style="display: none;">
+      <i class="fa-solid fa-spinner fa-spin text-cyan"></i>
+      <span id="loading-text">기업 재무제표 데이터를 수집 및 통합 분석 중입니다...</span>
+    </section>
+
+    <!-- 2. Analysis Dashboard (Hidden until loaded) -->
+    <div id="analysis-dashboard" style="display: none;">
+
+      <!-- Company Header & Download Toolbar -->
+      <section class="glass-panel company-banner">
+        <div class="company-meta-left">
+          <div class="company-badges">
+            <span class="badge-market" id="comp-market">KOSPI</span>
+            <span class="badge-code" id="comp-code">005930</span>
+            <span class="badge-years" id="comp-years-count">통합 연도: 4개년</span>
+          </div>
+          <h2 id="comp-name">삼성전자</h2>
+          <p class="comp-sub" id="comp-sub-info">현재가: 0원 · 단위: 억원 (투자지표는 원/%/배)</p>
+        </div>
+
+        <div class="download-toolbar">
+          <a id="btn-dart-origin" href="https://dart.fss.or.kr/" target="_blank" class="btn-outline">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> DART 공시 보기
+          </a>
+          <button type="button" id="btn-dl-xlsx" class="btn-dl btn-dl-xlsx">
+            <i class="fa-solid fa-file-excel"></i> Excel(.xlsx) 다운로드
+          </button>
+          <button type="button" id="btn-dl-csv" class="btn-dl btn-dl-csv">
+            <i class="fa-solid fa-file-csv"></i> CSV 다운로드
+          </button>
+          <button type="button" id="btn-dl-json" class="btn-dl btn-dl-json">
+            <i class="fa-solid fa-file-code"></i> JSON
+          </button>
+        </div>
+      </section>
+
+      <!-- KPI Highlight Cards -->
+      <section class="kpi-grid" id="kpi-grid"></section>
+
+      <!-- Quantitative Opinion & 4-Axis Radar -->
+      <section class="opinion-radar-grid">
+        <article class="glass-panel opinion-panel">
+          <div class="panel-head-row">
+            <h3><i class="fa-solid fa-clipboard-check text-cyan"></i> 수치 기반 회사 현황 종합 의견</h3>
+            <div class="grade-pill" id="overall-grade-pill">A등급 (85점)</div>
+          </div>
+          <div id="opinion-content" class="opinion-content"></div>
+        </article>
+
+        <article class="glass-panel radar-panel">
+          <div class="panel-head-row">
+            <h3><i class="fa-solid fa-chart-pie text-purple"></i> 4대 재무 건전성 스코어</h3>
+            <span class="sub-note">성장성 · 수익성 · 안정성 · 주주환원</span>
+          </div>
+          <div class="radar-canvas-box">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- Trend Charts -->
+      <section class="charts-grid-2">
+        <article class="glass-panel chart-card">
+          <div class="panel-head-row">
+            <h3><i class="fa-solid fa-chart-column text-cyan"></i> 연도별 매출액 · 영업이익 · 당기순이익 추이</h3>
+            <span class="sub-note">단위: 억원</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="profitChart"></canvas>
+          </div>
+        </article>
+
+        <article class="glass-panel chart-card">
+          <div class="panel-head-row">
+            <h3><i class="fa-solid fa-percent text-amber"></i> 수익성(영업이익률·ROE) 및 안정성(부채비율) 추이</h3>
+            <span class="sub-note">단위: %</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="ratioChart"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- Integrated Multi-Year Financial Statements Table -->
+      <section class="glass-panel table-section">
+        <div class="table-header-row">
+          <div>
+            <h3><i class="fa-solid fa-table text-green"></i> 다년도 통합 재무제표 상세 내역</h3>
+            <p class="sub-note">여러 연도의 손익계산서, 재무상태표, 현금흐름표, 투자지표(PER/PBR/EPS/배당)를 하나의 표로 통합했습니다.</p>
+          </div>
+          <div class="table-tabs" id="statement-tabs">
+            <button type="button" class="tab-btn active" data-tab="all">전체 통합 보기</button>
+            <button type="button" class="tab-btn" data-tab="income">손익 · 성장성</button>
+            <button type="button" class="tab-btn" data-tab="balance">재무상태 · 안정성</button>
+            <button type="button" class="tab-btn" data-tab="cash">현금흐름 · 주주가치</button>
+            <button type="button" class="tab-btn" data-tab="quarter">분기 실적</button>
+          </div>
+        </div>
+
+        <div class="table-scroll" id="financial-table-wrap">
+          <table class="fin-table" id="integrated-fin-table"></table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Paste Table Modal -->
+  <div class="modal-overlay" id="paste-modal">
+    <div class="modal-content glass-panel">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-paste"></i> DART 재무제표 텍스트 직접 붙여넣기</h3>
+        <button type="button" id="btn-close-paste" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="hub-desc">DART 웹페이지나 엑셀에서 표를 복사(Ctrl+C)해 아래에 붙여넣으면 연도와 계정과목을 자동 추출해 통합합니다.</p>
+      <div class="paste-form">
+        <div class="paste-row">
+          <label>기업명</label>
+          <input type="text" id="paste-company-name" placeholder="예: 직접 입력 기업">
+          <label>기본 연도(헤더에 없을 때)</label>
+          <input type="text" id="paste-default-year" placeholder="예: 2024.12" value="2024.12">
+        </div>
+        <textarea id="paste-textarea" rows="10" placeholder="예시:&#10;계정명&#9;2023.12&#9;2024.12&#10;매출액&#9;2589355&#9;3008709&#10;영업이익&#9;65670&#9;327260&#10;당기순이익&#9;154871&#9;344514&#10;자산총계&#9;4559060&#9;5145319&#10;부채총계&#9;922281&#9;1123400&#10;자본총계&#9;3636779&#9;4021919"></textarea>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-paste" class="btn-secondary-sm">취소</button>
+          <button type="button" id="btn-apply-paste" class="btn-primary">분석 및 통합하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-banner" id="toast-banner">완료되었습니다.</div>
+
+  <footer class="main-footer">
+    <p>&copy; 2026 CineAHO's SandBox. All rights reserved.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -982,6 +982,216 @@ app.get('/api/game-news/search', async (req, res) => {
   res.json({ success: true, query: q, games, news });
 });
 
+// --- DART / 상장사 재무제표 검색 및 다년도 통합 조회 API ---
+app.get('/api/dart/search', async (req, res) => {
+  const q = (req.query.q || '').trim();
+  if (!q) {
+    return res.status(400).json({ success: false, error: '기업명 또는 종목코드를 입력해 주세요.' });
+  }
+
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  try {
+    const acRes = await axios.get(`https://ac.stock.naver.com/ac?q=${encodeURIComponent(q)}&target=stock`, {
+      headers: { 'User-Agent': ua },
+      timeout: 5000
+    });
+    const items = (acRes.data?.items || [])
+      .filter(it => it.nationCode === 'KOR' && (it.typeCode === 'KOSPI' || it.typeCode === 'KOSDAQ' || it.typeCode === 'KONEX'))
+      .slice(0, 12)
+      .map(it => ({
+        code: it.code,
+        name: it.name,
+        market: it.typeName || it.typeCode
+      }));
+
+    res.json({ success: true, items });
+  } catch (err) {
+    console.error('[DART Search] Error:', err.message);
+    res.status(500).json({ success: false, error: '기업 검색 중 오류가 발생했습니다.' });
+  }
+});
+
+app.get('/api/dart/financials', async (req, res) => {
+  let code = (req.query.code || '').trim();
+  if (!code) {
+    return res.status(400).json({ success: false, error: '종목코드 또는 기업명이 필요합니다.' });
+  }
+
+  const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+
+  // 기업명이 들어온 경우 종목코드로 변환
+  if (!/^[0-9]{6}$/.test(code)) {
+    try {
+      const acRes = await axios.get(`https://ac.stock.naver.com/ac?q=${encodeURIComponent(code)}&target=stock`, {
+        headers: { 'User-Agent': ua },
+        timeout: 5000
+      });
+      const match = (acRes.data?.items || []).find(it => it.nationCode === 'KOR' && /^[0-9]{6}$/.test(it.code));
+      if (match) code = match.code;
+    } catch (e) {}
+  }
+
+  try {
+    const [basicRes, annualRes, quarterRes] = await Promise.all([
+      axios.get(`https://m.stock.naver.com/api/stock/${code}/basic`, { headers: { 'User-Agent': ua }, timeout: 6000 }),
+      axios.get(`https://m.stock.naver.com/api/stock/${code}/finance/annual`, { headers: { 'User-Agent': ua }, timeout: 7000 }),
+      axios.get(`https://m.stock.naver.com/api/stock/${code}/finance/quarter`, { headers: { 'User-Agent': ua }, timeout: 7000 }).catch(() => ({ data: null }))
+    ]);
+
+    const basic = basicRes.data || {};
+    const companyName = basic.stockName || code;
+    const market = basic.stockExchangeName || (basic.sosok === '1' ? 'KOSDAQ' : 'KOSPI');
+    const currentPrice = parseFloat((basic.closePrice || '0').toString().replace(/,/g, '')) || 0;
+    const marketSuffix = market.includes('코스닥') || market.includes('KOSDAQ') ? 'KQ' : 'KS';
+    const yahooSymbol = `${code}.${marketSuffix}`;
+
+    // 연간 재무제표 파싱 (단위: 억원 기준)
+    const parseNaverFinance = (finInfo) => {
+      if (!finInfo || !finInfo.trTitleList || !finInfo.rowList) return { periods: [], rows: {} };
+      const periods = finInfo.trTitleList.map(t => ({
+        key: t.key,
+        title: t.title.replace(/\.$/, ''),
+        isConsensus: Boolean(t.isConsensus)
+      }));
+      const rows = {};
+      finInfo.rowList.forEach(row => {
+        const label = row.title;
+        rows[label] = {};
+        periods.forEach(p => {
+          const rawVal = row.columns?.[p.key]?.value;
+          if (rawVal === undefined || rawVal === null || rawVal === '-' || rawVal === '') {
+            rows[label][p.title] = null;
+          } else {
+            const num = parseFloat(String(rawVal).replace(/,/g, ''));
+            rows[label][p.title] = isNaN(num) ? null : num;
+          }
+        });
+      });
+      return { periods, rows };
+    };
+
+    const annual = parseNaverFinance(annualRes.data?.financeInfo);
+    const quarter = parseNaverFinance(quarterRes.data?.financeInfo);
+
+    // Yahoo Finance로 재무상태표(자산/부채/자본) 및 현금흐름표(OCF/ICF/FCF) 보강
+    const extraByYear = {};
+    try {
+      const creds = await getYahooCredentials();
+      if (creds.crumb) {
+        const modules = 'balanceSheetHistory,cashflowStatementHistory,incomeStatementHistory,summaryDetail,financialData';
+        const yRes = await axios.get(
+          `https://query2.finance.yahoo.com/v10/finance/quoteSummary/${yahooSymbol}?modules=${modules}&crumb=${creds.crumb}`,
+          { headers: { 'User-Agent': ua, 'Cookie': creds.cookie }, timeout: 6000 }
+        );
+        const yData = yRes.data?.quoteSummary?.result?.[0];
+        if (yData) {
+          const toEok = (v) => (typeof v === 'number' ? Math.round((v / 100000000) * 10) / 10 : null);
+          (yData.balanceSheetHistory?.balanceSheetStatements || []).forEach(bs => {
+            const yr = bs.endDate?.fmt?.substring(0, 4);
+            if (!yr) return;
+            extraByYear[yr] = extraByYear[yr] || {};
+            extraByYear[yr].totalAssets = toEok(bs.totalAssets?.raw);
+            extraByYear[yr].totalLiabilities = toEok(bs.totalLiab?.raw);
+            extraByYear[yr].totalEquity = toEok(bs.totalStockholderEquity?.raw);
+            extraByYear[yr].currentAssets = toEok(bs.totalCurrentAssets?.raw);
+            extraByYear[yr].currentLiabilities = toEok(bs.totalCurrentLiabilities?.raw);
+          });
+          (yData.cashflowStatementHistory?.cashflowStatements || []).forEach(cf => {
+            const yr = cf.endDate?.fmt?.substring(0, 4);
+            if (!yr) return;
+            extraByYear[yr] = extraByYear[yr] || {};
+            extraByYear[yr].operatingCashFlow = toEok(cf.totalCashFromOperatingActivities?.raw);
+            extraByYear[yr].investingCashFlow = toEok(cf.totalCashflowsFromInvestingActivities?.raw);
+            extraByYear[yr].financingCashFlow = toEok(cf.totalCashFromFinancingActivities?.raw);
+            extraByYear[yr].capex = toEok(cf.capitalExpenditures?.raw);
+          });
+        }
+      }
+    } catch (yErr) {
+      console.warn('[DART Financials] Yahoo extra fetch skipped:', yErr.message);
+    }
+
+    // DART 통합 표준 연도별 레코드 구성
+    const records = annual.periods.map(p => {
+      const yearStr = p.title.substring(0, 4);
+      const ex = extraByYear[yearStr] || {};
+      const getVal = (k) => (annual.rows[k] && annual.rows[k][p.title] !== undefined ? annual.rows[k][p.title] : null);
+
+      const revenue = getVal('매출액');
+      const opIncome = getVal('영업이익');
+      const netIncome = getVal('당기순이익');
+      const debtRatio = getVal('부채비율');
+      const quickRatio = getVal('당좌비율');
+      const reserveRatio = getVal('유보율');
+      const roe = getVal('ROE');
+
+      // 자산/자본/부채가 Yahoo에 없으면 ROE와 부채비율/순이익 기반 추정 대신 null 유지, 있으면 사용
+      let totalAssets = ex.totalAssets ?? null;
+      let totalLiabilities = ex.totalLiabilities ?? null;
+      let totalEquity = ex.totalEquity ?? null;
+      if (totalEquity === null && netIncome !== null && roe !== null && roe > 0) {
+        totalEquity = Math.round((netIncome / (roe / 100)) * 10) / 10;
+      }
+      if (totalLiabilities === null && totalEquity !== null && debtRatio !== null) {
+        totalLiabilities = Math.round((totalEquity * (debtRatio / 100)) * 10) / 10;
+      }
+      if (totalAssets === null && totalEquity !== null && totalLiabilities !== null) {
+        totalAssets = Math.round((totalEquity + totalLiabilities) * 10) / 10;
+      }
+
+      const opMargin = getVal('영업이익률') ?? (revenue && opIncome !== null ? Math.round((opIncome / revenue) * 1000) / 10 : null);
+      const netMargin = getVal('순이익률') ?? (revenue && netIncome !== null ? Math.round((netIncome / revenue) * 1000) / 10 : null);
+
+      return {
+        period: p.title,
+        isConsensus: p.isConsensus,
+        revenue,
+        opIncome,
+        netIncome,
+        controllingNetIncome: getVal('지배주주순이익'),
+        opMargin,
+        netMargin,
+        roe,
+        debtRatio,
+        quickRatio,
+        reserveRatio,
+        eps: getVal('EPS'),
+        per: getVal('PER'),
+        bps: getVal('BPS'),
+        pbr: getVal('PBR'),
+        dps: getVal('주당배당금'),
+        dividendYield: getVal('시가배당률'),
+        payoutRatio: getVal('배당성향'),
+        totalAssets,
+        totalLiabilities,
+        totalEquity,
+        currentAssets: ex.currentAssets ?? null,
+        currentLiabilities: ex.currentLiabilities ?? null,
+        operatingCashFlow: ex.operatingCashFlow ?? null,
+        investingCashFlow: ex.investingCashFlow ?? null,
+        financingCashFlow: ex.financingCashFlow ?? null,
+        capex: ex.capex ?? null
+      };
+    });
+
+    res.json({
+      success: true,
+      company: {
+        code,
+        name: companyName,
+        market,
+        currentPrice,
+        dartUrl: `https://dart.fss.or.kr/dsab001/main.do?autoSearch=true&textCrpNm=${encodeURIComponent(companyName)}`
+      },
+      records,
+      quarter
+    });
+  } catch (err) {
+    console.error('[DART Financials] Error:', err.message);
+    res.status(500).json({ success: false, error: '재무제표 데이터를 불러오지 못했습니다. 종목코드를 확인해 주세요.' });
+  }
+});
+
 // Helper function to translate text from Korean to target language using the free Google Translate API
 async function translateText(text, targetLang) {
   if (!text) return '';
@@ -4313,6 +4523,7 @@ const APP_METADATA = {
   'bio-medical-trends': { name: '의학 논문', icon: 'fa-solid fa-dna', link: './bio-medical-trends/index.html' },
   'stock-trends': { name: '주식 동향', icon: 'fa-solid fa-arrow-trend-up', link: './stock-trends/index.html' },
   'ai-debt-radar': { name: 'AI 부채 신호등', icon: 'fa-solid fa-traffic-light', link: './ai-debt-radar/index.html' },
+  'dart-analyzer': { name: 'DART 재무제표', icon: 'fa-solid fa-file-invoice-dollar', link: './dart-analyzer/index.html' },
   'trend': { name: '트렌드 분석', icon: 'fa-solid fa-chart-line', link: './trend/index.html' },
   'quant-simulator': { name: '퀀트 시뮬레이션', icon: 'fa-solid fa-chart-pie', link: './quant-simulator/index.html' },
   'game-news': { name: '게임 뉴스', icon: 'fa-solid fa-gamepad', link: './game-news/index.html' },
